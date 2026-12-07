@@ -7,6 +7,10 @@ import {
   STUDENT_ZONE_ITEMS,
   CourseItem,
 } from "@/components/navbar/nav-data";
+import {
+  getCanonicalProgramPath,
+  getCanonicalStudentZonePath,
+} from "@/lib/url-mappings";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +56,7 @@ export async function GET(request: Request) {
         ? ugList.map((p) => ({
             id: p.id || p.slug,
             name: p.name,
-            href: `/courses/${p.slug}`,
+            href: getCanonicalProgramPath(p),
           }))
         : (serverCache?.data.bachelor || BACHELOR_PROGRAMS);
 
@@ -62,7 +66,7 @@ export async function GET(request: Request) {
         ? pgList.map((p) => ({
             id: p.id || p.slug,
             name: p.name,
-            href: `/courses/${p.slug}`,
+            href: getCanonicalProgramPath(p),
           }))
         : (serverCache?.data.master || MASTER_PROGRAMS);
 
@@ -72,20 +76,27 @@ export async function GET(request: Request) {
         ? mbaList.map((p) => ({
             id: p.id || p.slug,
             name: p.name,
-            href: `/courses/${p.slug}`,
+            href: getCanonicalProgramPath(p),
           }))
         : (serverCache?.data.mba || MBA_SPECIALIZATIONS);
 
     // Map Student Zone or fallback to defaults
     const STUDENT_ZONE_NAV_NAMES: Record<string, string> = {
       admission: "DU SOL Admission 2026-27",
+      "dusol-admission": "DU SOL Admission 2026-27",
       "du-sol-admission-2026": "DU SOL Admission 2026-27",
       "courses-fees": "DU SOL Courses & Fees",
+      "dusol-courses-fees": "DU SOL Courses & Fees",
       "hall-ticket": "DU SOL Hall Ticket",
+      "dusol-hall-ticket": "DU SOL Hall Ticket",
       "study-material": "DU SOL Study Material",
+      "du-sol-distance-study-material": "DU SOL Study Material",
       result: "DU SOL Result",
+      "dusol-result": "DU SOL Result",
       "library-portal": "DU SOL Library Portal",
+      "dusol-library": "DU SOL Library Portal",
       "assignment-status": "DU SOL Assignment Status",
+      "du-sol-assignment-status": "DU SOL Assignment Status",
       "alternative-universities": "DU SOL Alternative Universities",
     };
 
@@ -94,26 +105,26 @@ export async function GET(request: Request) {
     if (szList.length > 0) {
       const seenHrefs = new Set<string>();
 
-      // 1. Ensure DU SOL Admission (/student-zone/admission) is ALWAYS the first item
+      // 1. Ensure DU SOL Admission (/dusol-admission) is ALWAYS the first item
       student.push({
         id: "admission",
         name: "DU SOL Admission 2026-27",
-        href: "/student-zone/admission",
+        href: "/dusol-admission",
       });
-      seenHrefs.add("/student-zone/admission");
-      seenHrefs.add("/student-zone/du-sol-admission-2026");
+      seenHrefs.add("/dusol-admission");
 
       // 2. Add other student zone items with clean titles, avoiding duplicates
       for (const item of szList) {
         if (
           item.slug === "admission" ||
+          item.slug === "dusol-admission" ||
           item.slug === "du-sol-admission-2026" ||
           item.id === "admission"
         ) {
           continue;
         }
 
-        const href = `/student-zone/${item.slug}`;
+        const href = getCanonicalStudentZonePath(item);
         if (!seenHrefs.has(href)) {
           seenHrefs.add(href);
           const navName =

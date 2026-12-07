@@ -18,6 +18,7 @@ interface AdmissionFormProps {
   sourceName?: string;
   sourceId?: string;
   onSuccess?: () => void;
+  onLinkClick?: () => void;
   isCompact?: boolean;
   defaultCourse?: string;
 }
@@ -116,6 +117,7 @@ export function AdmissionForm({
   sourceName = "WS_DUSOL",
   sourceId = "499",
   onSuccess,
+  onLinkClick,
   isCompact = false,
   defaultCourse = "",
 }: AdmissionFormProps) {
@@ -204,6 +206,21 @@ export function AdmissionForm({
     }
   };
 
+  const handleLegalLinkClick = () => {
+    if (typeof window !== "undefined") {
+      const currentPath = window.location.pathname;
+      if (!["/privacy-policy", "/terms-conditions", "/disclaimer"].includes(currentPath)) {
+        sessionStorage.setItem(
+          "dusol_return_url",
+          currentPath + window.location.search
+        );
+      }
+    }
+    if (onLinkClick) {
+      onLinkClick();
+    }
+  };
+
   if (isSubmitted) {
     return (
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-100 text-center animate-in fade-in duration-300">
@@ -223,11 +240,6 @@ export function AdmissionForm({
     <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xl ring-1 ring-slate-900/10 border border-slate-200/80">
       {/* Balanced Middle-Size Header */}
       <div className="mb-3">
-        <div className="flex items-center mb-1">
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-[#652a7c] border border-purple-200/70">
-            Admissions 2026-27
-          </span>
-        </div>
         <h3 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-snug">
           {formTitle}
         </h3>
@@ -398,11 +410,19 @@ export function AdmissionForm({
         <div className="pt-2 border-t border-slate-100">
           <span className="text-[9px] leading-relaxed text-slate-500 block text-center">
             I authorize EduKyu to contact me with updates &amp; notifications via email, SMS, WhatsApp, and voice call. This consent will override any registration for DNC / NDNC. View our{" "}
-            <Link className="text-[#652a7c] font-semibold underline hover:text-[#521f66]" href="/privacy-policy">
+            <Link
+              className="text-[#652a7c] font-semibold underline hover:text-[#521f66]"
+              href="/privacy-policy"
+              onClick={handleLegalLinkClick}
+            >
               Privacy Policy
             </Link>{" "}
             and{" "}
-            <Link className="text-[#652a7c] font-semibold underline hover:text-[#521f66]" href="/terms-conditions">
+            <Link
+              className="text-[#652a7c] font-semibold underline hover:text-[#521f66]"
+              href="/terms-conditions"
+              onClick={handleLegalLinkClick}
+            >
               Terms and Conditions
             </Link>.
           </span>

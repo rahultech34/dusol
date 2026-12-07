@@ -86,7 +86,7 @@ export const libraryHtmlContent = `<h2>DU SOL Library: Access, Services and How 
   <li>Search the catalogue by Title, Author, Keyword, ISBN, or Subject Paper Code.</li>
   <li>View shelf location details or open and download digital resources when open-access licensing permits.</li>
 </ol>
-<p>For direct access, portal instructions, and digital library guides, visit the <a href="/student-zone/library-portal" class="text-[#652a7c] font-bold underline">DU SOL Library Portal Guide</a>.</p>
+<p>For direct access, portal instructions, and digital library guides, visit the <a href="/dusol-library" class="text-[#652a7c] font-bold underline">DU SOL Library Portal Guide</a>.</p>
 
 <h3>Eligibility &amp; Membership for DU SOL Library</h3>
 <p>Generally, all currently enrolled DU SOL students with a valid Student Identity Card are eligible to use the reading room facilities at both the North Campus and South Campus locations. Some borrowing privileges require a physical library membership card, which can be generated at the library counter upon submitting your active session fee receipt. Borrowing rules, loan durations, and renewal privileges may differ between undergraduate and postgraduate scholars. Confirm current timings and active library policies with the library counter staff before scheduling your visit.</p>

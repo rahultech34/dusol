@@ -16,10 +16,6 @@ export function NoticesSection({ notices = [] }: NoticesSectionProps) {
     <section className="py-12 sm:py-16 bg-slate-50 border-b border-slate-200/80">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200/60 mb-2">
-            <Bell className="w-3.5 h-3.5 text-rose-600 animate-pulse" />
-            <span>Official DU SOL Notices</span>
-          </div>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             Latest News & Examination Notifications
           </h2>

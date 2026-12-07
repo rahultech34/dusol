@@ -8,6 +8,14 @@ import {
   getDefaultProgramById,
   ACRONYM_MAP,
 } from "./default-programs";
+import {
+  getDefaultStudentZoneItems,
+  getDefaultStudentZoneItemBySlug,
+} from "./default-student-zone";
+import {
+  getCanonicalStudentZoneSlug,
+  getStudentZoneCandidateSlugs,
+} from "./url-mappings";
 import slugify from "slugify";
 async function ensureDynamic() {
   // standard dynamic lifecycle
@@ -291,8 +299,10 @@ export function getCandidateSlugs(slug: string): string[] {
   const mapped = ACRONYM_MAP[clean];
   if (mapped) set.add(mapped);
 
-  // 2. Stripped prefixes (distance-, online-, mba-)
-  const stripped = clean.replace(/^(distance-|online-|mba-)/, "");
+  // 2. Stripped prefixes/suffixes (distance-, online-, mba-, dusol-, -from-dusol)
+  const stripped = clean
+    .replace(/^(distance-|online-|mba-|dusol-)/, "")
+    .replace(/-from-dusol$/, "");
   if (stripped && stripped !== clean) {
     set.add(stripped);
     const strippedMapped = ACRONYM_MAP[stripped];
@@ -516,7 +526,7 @@ export async function deleteProgram(type: "ug" | "pg" | "mba", id: string): Prom
 export async function getAllStudentZoneItems(onlyPublished = false): Promise<StudentZoneItem[]> {
   await ensureDynamic();
   const db = getDb();
-  if (!db) return [];
+  if (!db) return getDefaultStudentZoneItems();
 
   try {
     let query: Query = db.collection("studentZone");
@@ -525,10 +535,11 @@ export async function getAllStudentZoneItems(onlyPublished = false): Promise<Stu
     }
     const snapshot = await query.get();
     const items: StudentZoneItem[] = [];
+    const seenCanonical = new Set<string>();
 
     snapshot.forEach((doc: QueryDocumentSnapshot) => {
       const data = doc.data();
-      items.push({
+      const item: StudentZoneItem = {
         id: doc.id,
         title: data.title || "",
         slug: data.slug || doc.id,
@@ -544,14 +555,27 @@ export async function getAllStudentZoneItems(onlyPublished = false): Promise<Stu
         seoDescription: data.seoDescription,
         createdAt: data.createdAt || new Date().toISOString(),
         updatedAt: data.updatedAt || new Date().toISOString(),
-      });
+      };
+      items.push(item);
+      seenCanonical.add(getCanonicalStudentZoneSlug(item).toLowerCase());
+      seenCanonical.add(item.id.toLowerCase());
+      seenCanonical.add(item.slug.toLowerCase());
     });
 
-    items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    return items;
+    const defaults = getDefaultStudentZoneItems();
+    const missingDefaults = defaults.filter(
+      (d) =>
+        !seenCanonical.has(getCanonicalStudentZoneSlug(d).toLowerCase()) &&
+        !seenCanonical.has(d.id.toLowerCase()) &&
+        !seenCanonical.has(d.slug.toLowerCase())
+    );
+
+    const merged = [...items, ...missingDefaults];
+    merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return merged;
   } catch (error) {
     handleFirestoreError("getAllStudentZoneItems", error);
-    return [];
+    return getDefaultStudentZoneItems();
   }
 }
 
@@ -587,61 +611,63 @@ export async function getStudentZoneItemById(id: string): Promise<StudentZoneIte
   }
 }
 
+function docToStudentZoneItem(docId: string, data: any): StudentZoneItem {
+  return {
+    id: docId,
+    title: data.title || "",
+    slug: data.slug || docId,
+    category: data.category || "General",
+    summary: data.summary || "",
+    content: data.content || "",
+    featuredImage: data.featuredImage || "",
+    externalLink: data.externalLink || "",
+    downloadUrl: data.downloadUrl || "",
+    quickSteps: Array.isArray(data.quickSteps) ? data.quickSteps : [],
+    status: data.status || "published",
+    seoTitle: data.seoTitle,
+    seoDescription: data.seoDescription,
+    createdAt: data.createdAt || new Date().toISOString(),
+    updatedAt: data.updatedAt || new Date().toISOString(),
+  };
+}
+
 export async function getStudentZoneItemBySlug(slug: string, allowDraft = false): Promise<StudentZoneItem | null> {
   await ensureDynamic();
   const db = getDb();
-  if (!db) return null;
+  if (!db) return getDefaultStudentZoneItemBySlug(slug);
+
+  const candidates = getStudentZoneCandidateSlugs(slug);
 
   try {
-    const snapshot = await db.collection("studentZone").where("slug", "==", slug).limit(1).get();
-    if (snapshot.empty) {
-      const byId = await db.collection("studentZone").doc(slug).get();
-      if (!byId.exists) return null;
-      const data = byId.data()!;
-      if (!allowDraft && data.status !== "published") return null;
-      return {
-        id: byId.id,
-        title: data.title || "",
-        slug: data.slug || byId.id,
-        category: data.category || "General",
-        summary: data.summary || "",
-        content: data.content || "",
-        featuredImage: data.featuredImage || "",
-        externalLink: data.externalLink || "",
-        downloadUrl: data.downloadUrl || "",
-        quickSteps: Array.isArray(data.quickSteps) ? data.quickSteps : [],
-        status: data.status || "published",
-        seoTitle: data.seoTitle,
-        seoDescription: data.seoDescription,
-        createdAt: data.createdAt || new Date().toISOString(),
-        updatedAt: data.updatedAt || new Date().toISOString(),
-      };
+    // 1. Check direct doc IDs for all candidate aliases
+    for (const candidate of candidates) {
+      const byId = await db.collection("studentZone").doc(candidate).get();
+      if (byId.exists) {
+        const data = byId.data()!;
+        if (allowDraft || data.status === "published") {
+          return docToStudentZoneItem(byId.id, data);
+        }
+      }
     }
 
-    const doc = snapshot.docs[0];
-    const data = doc.data();
-    if (!allowDraft && data.status !== "published") return null;
+    // 2. Query where slug in candidates
+    const chunk = candidates.slice(0, 30);
+    if (chunk.length > 0) {
+      const snapshot = await db.collection("studentZone").where("slug", "in", chunk).limit(5).get();
+      if (!snapshot.empty) {
+        for (const doc of snapshot.docs) {
+          const data = doc.data();
+          if (allowDraft || data.status === "published") {
+            return docToStudentZoneItem(doc.id, data);
+          }
+        }
+      }
+    }
 
-    return {
-      id: doc.id,
-      title: data.title || "",
-      slug: data.slug || doc.id,
-      category: data.category || "General",
-      summary: data.summary || "",
-      content: data.content || "",
-      featuredImage: data.featuredImage || "",
-      externalLink: data.externalLink || "",
-      downloadUrl: data.downloadUrl || "",
-      quickSteps: Array.isArray(data.quickSteps) ? data.quickSteps : [],
-      status: data.status || "published",
-      seoTitle: data.seoTitle,
-      seoDescription: data.seoDescription,
-      createdAt: data.createdAt || new Date().toISOString(),
-      updatedAt: data.updatedAt || new Date().toISOString(),
-    };
+    return getDefaultStudentZoneItemBySlug(slug);
   } catch (error) {
     console.error("[getStudentZoneItemBySlug] Error:", error);
-    return null;
+    return getDefaultStudentZoneItemBySlug(slug);
   }
 }
 

@@ -242,7 +242,7 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
       ? "/admin/pg-programs"
       : "/admin/mba-specializations";
   const publicBaseUrl =
-    type === "ug" ? "/ug-programs" : type === "pg" ? "/pg-programs" : "/courses";
+    type === "mba" ? "/mba" : "";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

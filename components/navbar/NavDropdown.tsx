@@ -34,7 +34,7 @@ export function NavDropdown({ type, onClose, customItems }: NavDropdownProps) {
     } else if (type === "mba") {
       items = navData.mba;
       cardWidth = "w-[360px]";
-      viewAllHref = "/courses/mba";
+      viewAllHref = "/mba";
       viewAllLabel = "View All MBA Specializations";
     } else if (type === "student") {
       items = navData.student;

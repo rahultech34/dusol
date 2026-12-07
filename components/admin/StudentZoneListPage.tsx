@@ -22,6 +22,7 @@ import { AdminLayoutWrapper } from "@/components/admin/AdminLayoutWrapper";
 import { StudentZoneItem } from "@/lib/types";
 import { ImportExportButtons } from "./import-export/ImportExportButtons";
 import { notifyNavUpdated } from "@/components/navbar/useNavData";
+import { getCanonicalStudentZonePath } from "@/lib/url-mappings";
 
 export function StudentZoneListPage() {
   const [items, setItems] = useState<StudentZoneItem[]>([]);
@@ -311,7 +312,7 @@ export function StudentZoneListPage() {
                           {item.title}
                         </div>
                         <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1 font-mono">
-                          <span>/student-zone/{item.slug}</span>
+                          <span>{getCanonicalStudentZonePath(item)}</span>
                         </div>
                         {item.summary && (
                           <div className="text-[11px] text-slate-500 line-clamp-1 mt-1">
@@ -365,7 +366,7 @@ export function StudentZoneListPage() {
                       <td className="py-3.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1 justify-end">
                           <Link
-                            href={`/student-zone/${item.slug}`}
+                            href={getCanonicalStudentZonePath(item)}
                             target="_blank"
                             title="Preview Public Page"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"

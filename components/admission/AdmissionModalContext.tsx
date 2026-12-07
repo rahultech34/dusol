@@ -17,6 +17,8 @@ interface AdmissionModalContextType {
 
 const AdmissionModalContext = createContext<AdmissionModalContextType | undefined>(undefined);
 
+const POLICY_PATHS = ["/privacy-policy", "/terms-conditions", "/disclaimer"];
+
 // Helper to determine the course name from the current route/URL
 function getCourseFromPathname(pathname: string): string {
   if (!pathname) return "";
@@ -30,14 +32,20 @@ function getCourseFromPathname(pathname: string): string {
   const directMatch = allPrograms.find((p) => p.href === pathname);
   if (directMatch) return directMatch.name;
 
-  // 2. Slug-based match (e.g., /courses/bcom, /ug-programs/bcom, etc.)
+  // 2. Slug-based match (e.g., /distance-bcom-from-dusol, /mba/dusol-mba-in-it, etc.)
   const slug = pathname.split("/").filter(Boolean).pop() || "";
   if (!slug) return "";
 
-  const cleanSlug = slug.replace(/^(distance-|mba-)/, "");
+  const normalizeSlug = (value: string) =>
+    value
+      .replace(/^(distance-|online-|mba-|dusol-)/, "")
+      .replace(/^(mba-in-)/, "")
+      .replace(/-from-dusol$/, "");
+
+  const cleanSlug = normalizeSlug(slug);
   const slugMatch = allPrograms.find((p) => {
     const pHrefSlug = p.href.split("/").filter(Boolean).pop() || "";
-    const cleanPHrefSlug = pHrefSlug.replace(/^(distance-|mba-)/, "");
+    const cleanPHrefSlug = normalizeSlug(pHrefSlug);
     return pHrefSlug === slug || cleanPHrefSlug === cleanSlug;
   });
 
@@ -74,10 +82,32 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
     }
   };
 
+  // Close modal on route changes & remember last non-policy page for Back navigation
+  useEffect(() => {
+    setIsOpen(false);
+    if (
+      typeof window !== "undefined" &&
+      pathname &&
+      !pathname.startsWith("/admin") &&
+      !pathname.startsWith("/api") &&
+      !POLICY_PATHS.includes(pathname)
+    ) {
+      sessionStorage.setItem(
+        "dusol_return_url",
+        window.location.pathname + window.location.search
+      );
+    }
+  }, [pathname]);
+
   // Auto popup form on pages after 10 seconds (10,000 ms)
   useEffect(() => {
-    // Exclude admin and internal API routes
-    if (!pathname || pathname.startsWith("/admin") || pathname.startsWith("/api")) {
+    // Exclude admin, internal API routes, and legal/policy pages
+    if (
+      !pathname ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/api") ||
+      POLICY_PATHS.includes(pathname)
+    ) {
       return;
     }
 

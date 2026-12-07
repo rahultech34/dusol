@@ -45,13 +45,14 @@ export function AdmissionModal() {
         className="relative w-full max-w-lg my-8 transform transition-all animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Floating Close Button */}
+        {/* Close Button (inside top-right corner of popup card) */}
         <button
+          type="button"
           onClick={closeModal}
-          className="absolute -top-3.5 -right-3.5 sm:-top-4 sm:-right-4 z-20 w-9 h-9 rounded-full bg-white text-slate-700 hover:text-black shadow-lg hover:shadow-xl border border-slate-200 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 w-8 h-8 rounded-full bg-white text-slate-400 hover:text-slate-700 hover:bg-slate-50 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer"
           aria-label="Close modal"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
         {/* Modal Form */}
@@ -61,6 +62,7 @@ export function AdmissionModal() {
           defaultCourse={defaultCourse}
           source="auto_modal_popup"
           onSuccess={closeModal}
+          onLinkClick={closeModal}
         />
       </div>
     </div>

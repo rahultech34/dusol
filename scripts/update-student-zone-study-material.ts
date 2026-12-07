@@ -84,7 +84,7 @@ export const studyMaterialHtmlContent = `<h2>DU SOL Study Material: Where to Fin
   <li>Select your specific semester or academic year and the desired paper/subject.</li>
   <li>Download the chapter-wise or full-book PDF and save it securely on your device.</li>
 </ol>
-<p>For direct access, syllabus catalogues, and download links, visit the <a href="/student-zone/study-material" class="text-[#652a7c] font-bold underline">DU SOL Study Material Portal Guide</a>.</p>
+<p>For direct access, syllabus catalogues, and download links, visit the <a href="/du-sol-distance-study-material" class="text-[#652a7c] font-bold underline">DU SOL Study Material Portal Guide</a>.</p>
 
 <h3>Why DU SOL Study Material Matters for Exams</h3>
 <p>Examination question papers are formulated directly from the university's prescribed syllabus, and the official SOL material is authored by the same faculty and academic committees. That's why preparation from DU SOL Study Material is the single safest bet to score top marks in your semester exams. Studying it unit-by-unit ensures you understand the concepts exactly in the style DU examiners evaluate, learning the exact academic terminology, case references, and definitions that university evaluators reward.</p>

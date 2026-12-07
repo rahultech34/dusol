@@ -577,7 +577,7 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
                 </label>
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 max-w-2xl font-sans">
                   <div className="text-[12px] text-slate-600 flex items-center gap-1.5 mb-1">
-                    <span className="font-medium text-slate-800">dusol.edukyu.com</span>
+                    <span className="font-medium text-slate-800">dusoladmission.edukyu.com</span>
                     <span>›</span>
                     <span>admissions-2026</span>
                   </div>

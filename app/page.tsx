@@ -11,9 +11,13 @@ export async function generateMetadata(): Promise<Metadata> {
     title: content.seo.title,
     description: content.seo.description,
     keywords: content.seo.keywords,
+    alternates: {
+      canonical: "/",
+    },
     openGraph: {
       title: content.seo.title,
       description: content.seo.description,
+      url: "/",
       type: "website",
       locale: "en_IN",
       siteName: "Edukyu DU SOL",

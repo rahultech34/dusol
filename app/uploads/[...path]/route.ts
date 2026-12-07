@@ -62,7 +62,7 @@ export async function GET(
             try {
               await fs.mkdir(path.dirname(filePath), { recursive: true });
               await fs.writeFile(filePath, buffer);
-            } catch {}
+            } catch { }
 
             return new NextResponse(buffer, {
               headers: {

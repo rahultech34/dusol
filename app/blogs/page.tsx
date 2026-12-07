@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getAllBlogs } from "@/lib/firestore-cms";
+import { HeroBackground } from "@/components/public/HeroBackground";
 import { Calendar, User, ArrowRight, BookOpen, Clock } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -18,15 +19,13 @@ export default async function PublicBlogsPage() {
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col">
       {/* Hero Header */}
-      <section className="bg-linear-to-b from-[#652a7c] via-purple-900 to-slate-900 text-white py-14 sm:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-amber-300 border border-white/20 mb-4 backdrop-blur-md">
-            Academic Insights & Guides
-          </span>
+      <section className="relative overflow-hidden bg-slate-950 text-white py-14 sm:py-20">
+        <HeroBackground />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
             DU SOL Student Blog & News
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-purple-200 max-w-2xl mx-auto">
+          <p className="mt-3 text-sm sm:text-base text-slate-100 max-w-2xl mx-auto">
             Comprehensive updates on University of Delhi School of Open Learning admissions, syllabus revisions, exam dates, and career roadmaps.
           </p>
         </div>

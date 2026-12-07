@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import {
   GraduationCap,
   Clock,
@@ -18,6 +17,7 @@ import {
 import { Program } from "@/lib/types";
 import { useAdmissionModal } from "@/components/admission/AdmissionModalContext";
 import { AdmissionForm } from "@/components/admission/AdmissionForm";
+import { HeroBackground } from "@/components/public/HeroBackground";
 
 interface ProgramDetailPageProps {
   program: Program;
@@ -27,19 +27,6 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
   const { openModal } = useAdmissionModal();
   const [activeSection, setActiveSection] = useState<string>("overview");
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-
-  const typeLabel =
-    program.type === "ug"
-      ? "Undergraduate (UG)"
-      : program.type === "pg"
-      ? "Postgraduate (PG)"
-      : "MBA Specialization";
-  const directoryUrl =
-    program.type === "ug"
-      ? "/ug-programs"
-      : program.type === "pg"
-      ? "/pg-programs"
-      : "/courses/mba";
 
   const navItems = [
     { id: "overview", label: "Program Overview" },
@@ -89,17 +76,9 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
       )}
 
       {/* Hero Header with Admission Form */}
-      <section className="bg-linear-to-b from-[#652a7c] via-purple-950 to-slate-900 text-white pt-8 pb-14 lg:pt-12 lg:pb-18 relative overflow-hidden">
+      <section className="bg-slate-950 text-white pt-8 pb-14 lg:pt-12 lg:pb-18 relative overflow-hidden">
+        <HeroBackground />
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          {/* Breadcrumbs */}
-          <div className="flex items-center gap-2 text-xs text-purple-200 mb-6 font-medium">
-            <Link href="/" className="hover:text-white">Home</Link>
-            <span>/</span>
-            <Link href={directoryUrl} className="hover:text-white">{typeLabel} Courses</Link>
-            <span>/</span>
-            <span className="text-white truncate max-w-xs">{program.name}</span>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left Column: Program Details & Badges */}
             <div className="lg:col-span-7 space-y-4 sm:space-y-5">
@@ -107,7 +86,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
                 {program.name}
               </h1>
 
-              <p className="text-sm sm:text-base text-purple-100 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-2xl">
                 {program.overview || program.description?.slice(0, 240)}
               </p>
 
@@ -132,7 +111,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
               </div>
 
               {/* Key Highlights Checklist */}
-              <div className="pt-4 border-t border-white/10 space-y-2.5 text-xs sm:text-sm text-purple-100">
+              <div className="pt-4 border-t border-white/15 space-y-2.5 text-xs sm:text-sm text-white/90">
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0" />
                   <span>Direct online merit admission — <strong>No CUET (UG) required</strong></span>
@@ -148,7 +127,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
               </div>
 
               {/* Helpline Callouts */}
-              <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-purple-200">
+              <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-200">
                 <a
                   href="tel:+918336889553"
                   className="inline-flex items-center gap-2 hover:text-white transition-colors"
@@ -214,10 +193,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
             className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
           >
             <div className="border-b border-slate-100 pb-4">
-              <span className="text-xs font-bold text-[#652a7c] uppercase tracking-wider bg-purple-50 px-3 py-1 rounded-full border border-purple-100">
-                Course Summary
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-3">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 About {program.name}
               </h2>
             </div>
@@ -258,10 +234,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
               className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
             >
               <div className="border-b border-slate-100 pb-4">
-                <span className="text-xs font-bold text-[#652a7c] uppercase tracking-wider bg-purple-50 px-3 py-1 rounded-full border border-purple-100">
-                  Comprehensive Guide 2026-27
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-3">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   {program.name}: Complete Course Guide &amp; In-Depth Details
                 </h2>
               </div>
@@ -308,10 +281,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
             className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
           >
             <div className="border-b border-slate-100 pb-4">
-              <span className="text-xs font-bold text-[#652a7c] uppercase tracking-wider bg-purple-50 px-3 py-1 rounded-full border border-purple-100">
-                Admission Rules
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-3">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Eligibility &amp; Admission Guidelines
               </h2>
             </div>
@@ -359,10 +329,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
               <div>
-                <span className="text-xs font-bold text-[#652a7c] uppercase tracking-wider bg-purple-50 px-3 py-1 rounded-full border border-purple-100">
-                  Semester Breakdown
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-3">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   Course Syllabus &amp; Curriculum
                 </h2>
               </div>
@@ -401,10 +368,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
             className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
           >
             <div className="border-b border-slate-100 pb-4">
-              <span className="text-xs font-bold text-[#652a7c] uppercase tracking-wider bg-purple-50 px-3 py-1 rounded-full border border-purple-100">
-                Affordable Government Education
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-3">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Tuition &amp; Fee Structure
               </h2>
             </div>
@@ -441,10 +405,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
             className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
           >
             <div className="border-b border-slate-100 pb-4">
-              <span className="text-xs font-bold text-[#652a7c] uppercase tracking-wider bg-purple-50 px-3 py-1 rounded-full border border-purple-100">
-                Future Opportunities
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-3">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Career Opportunities &amp; Placements
               </h2>
             </div>

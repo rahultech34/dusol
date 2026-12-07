@@ -3,32 +3,38 @@ import Link from "next/link";
 import Image from "next/image";
 import { GraduationCap, BookOpen, Clock, ArrowRight, ShieldCheck } from "lucide-react";
 import { Program } from "@/lib/types";
+import { getCanonicalProgramPath } from "@/lib/url-mappings";
+import { HeroBackground } from "@/components/public/HeroBackground";
 
 interface ProgramDirectoryPageProps {
-  type: "ug" | "pg";
+  type: "ug" | "pg" | "mba";
   programs: Program[];
 }
 
 export function ProgramDirectoryPage({ type, programs }: ProgramDirectoryPageProps) {
   const isUG = type === "ug";
-  const title = isUG ? "Undergraduate (UG) Programs" : "Postgraduate (PG) Programs";
+  const isMBA = type === "mba";
+  const title = isUG
+    ? "Undergraduate (UG) Programs"
+    : isMBA
+    ? "MBA Specializations"
+    : "Postgraduate (PG) Programs";
   const subtitle = isUG
-    ? "Explore UGC-DEB recognized Bachelor degrees (BA, BCom, BBA, BMS, BLIS) from Delhi University without CUET."
-    : "Explore UGC-DEB recognized Master degrees (MA, MCom, MBA, MLIS) from Delhi University.";
-  const detailBaseUrl = isUG ? "/ug-programs" : "/pg-programs";
+    ? "Explore UGC-DEB recognized Bachelor degrees (BA, BCom, BBA, BMS, BLIS, BTech) from Delhi University without CUET."
+    : isMBA
+    ? "Explore AICTE and UGC-DEB approved DU SOL MBA specializations designed for working professionals."
+    : "Explore UGC-DEB recognized Master degrees (MA, MCom, MBA, MLIS, MJMC) from Delhi University.";
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col">
       {/* Header */}
-      <section className="bg-linear-to-b from-[#652a7c] via-purple-900 to-slate-900 text-white py-14 sm:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-amber-300 border border-white/20 mb-4 backdrop-blur-md">
-            Academic Offerings · Admissions 2026-27
-          </span>
+      <section className="relative overflow-hidden bg-slate-950 text-white py-14 sm:py-20">
+        <HeroBackground />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
             {title}
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-purple-200 max-w-2xl mx-auto">
+          <p className="mt-3 text-sm sm:text-base text-slate-100 max-w-2xl mx-auto">
             {subtitle}
           </p>
         </div>
@@ -53,7 +59,9 @@ export function ProgramDirectoryPage({ type, programs }: ProgramDirectoryPagePro
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {programs.map((prog) => (
+              {programs.map((prog) => {
+                const programUrl = getCanonicalProgramPath(prog);
+                return (
                 <div
                   key={prog.id}
                   className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-xs hover:shadow-xl hover:border-purple-300 transition-all duration-300 flex flex-col justify-between group"
@@ -86,7 +94,7 @@ export function ProgramDirectoryPage({ type, programs }: ProgramDirectoryPagePro
                       </div>
 
                       <h2 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-[#652a7c] transition-colors leading-snug">
-                        <Link href={`${detailBaseUrl}/${prog.slug}`}>{prog.name}</Link>
+                        <Link href={programUrl}>{prog.name}</Link>
                       </h2>
 
                       {prog.overview && (
@@ -103,7 +111,7 @@ export function ProgramDirectoryPage({ type, programs }: ProgramDirectoryPagePro
                       <span>UGC-DEB</span>
                     </span>
                     <Link
-                      href={`${detailBaseUrl}/${prog.slug}`}
+                      href={programUrl}
                       className="font-bold text-[#652a7c] hover:text-purple-900 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform"
                     >
                       <span>Course Details</span>
@@ -111,7 +119,8 @@ export function ProgramDirectoryPage({ type, programs }: ProgramDirectoryPagePro
                     </Link>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

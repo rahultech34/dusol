@@ -6,6 +6,9 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Postgraduate (PG) Programs 2026 | DU SOL School of Open Learning",
   description: "Direct admission to Master of Arts (MA), MCom, MBA, and MLIS distance programs from University of Delhi.",
+  alternates: {
+    canonical: "/pg-programs",
+  },
 };
 
 export const dynamic = "force-dynamic";

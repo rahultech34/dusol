@@ -19,6 +19,7 @@ import { AdminLayoutWrapper } from "@/components/admin/AdminLayoutWrapper";
 import { Program } from "@/lib/types";
 import { ImportExportButtons } from "./import-export/ImportExportButtons";
 import { notifyNavUpdated } from "@/components/navbar/useNavData";
+import { getCanonicalProgramPath } from "@/lib/url-mappings";
 
 interface ProgramListPageProps {
   type: "ug" | "pg" | "mba";
@@ -53,7 +54,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
       ? "/admin/pg-programs"
       : "/admin/mba-specializations";
   const publicBaseUrl =
-    type === "ug" ? "/ug-programs" : type === "pg" ? "/pg-programs" : "/courses";
+    type === "mba" ? "/mba" : "";
 
   const fetchPrograms = async () => {
     try {
@@ -285,7 +286,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
                           {prog.name}
                         </Link>
                         <span className="text-[11px] text-slate-400 font-mono truncate block mt-0.5">
-                          {publicBaseUrl}/{prog.slug}
+                          {getCanonicalProgramPath(prog)}
                         </span>
                       </td>
 
@@ -323,7 +324,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
                       <td className="px-5 py-4 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
-                            href={`${publicBaseUrl}/${prog.slug}`}
+                            href={getCanonicalProgramPath(prog)}
                             target="_blank"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors"
                             title="Preview Public Page"

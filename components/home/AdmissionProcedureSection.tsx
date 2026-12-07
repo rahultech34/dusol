@@ -45,10 +45,6 @@ export function AdmissionProcedureSection({ data }: AdmissionProcedureSectionPro
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-50 text-[#652a7c] border border-purple-200/60 mb-3">
-            <ListOrdered className="w-3.5 h-3.5 text-[#652a7c]" />
-            <span>Admission Guide 2026</span>
-          </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
             {heading}
           </h2>

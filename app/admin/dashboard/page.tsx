@@ -100,9 +100,6 @@ export default async function AdminDashboardPage() {
         {/* Quick Welcome & Action Bar */}
         <div className="bg-linear-to-r from-slate-900 via-sky-950 to-[#652a7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
           <div className="relative z-10 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 mb-3">
-              DU SOL CMS Connected
-            </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Hello, {admin.name} 👋
             </h2>
@@ -310,8 +307,8 @@ export default async function AdminDashboardPage() {
               </p>
               <ul className="mt-3 space-y-1.5 font-mono text-[11px] text-purple-900">
                 <li>• /blogs/[slug]</li>
-                <li>• /ug-programs/[slug]</li>
-                <li>• /pg-programs/[slug]</li>
+                <li>• /[slug] (Courses &amp; Student Zone)</li>
+                <li>• /mba/[slug] (MBA Specializations)</li>
               </ul>
             </div>
           </div>

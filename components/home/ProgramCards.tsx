@@ -154,7 +154,7 @@ export function ProgramCards() {
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
           <Link
-            href="/courses/mba"
+            href="/mba"
             className="text-[11px] font-semibold text-slate-400 hover:text-[#652a7c] transition-colors"
           >
             View Details

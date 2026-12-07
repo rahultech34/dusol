@@ -160,12 +160,8 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
             
             {/* LEFT COLUMN: Main Blog Content (8 cols) */}
             <article className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-200/80 shadow-xs space-y-7">
-              {/* Category & Read Time */}
+              {/* Read Time */}
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-50 text-[#652a7c] border border-purple-200/80">
-                  <Sparkles className="w-3 h-3 text-[#652a7c]" />
-                  <span>{blog.category || "Admission Guide"}</span>
-                </span>
                 <span className="inline-flex items-center gap-1 text-xs text-slate-500 font-medium">
                   <Clock className="w-3.5 h-3.5 text-slate-400" />
                   <span>{readingTime}</span>
@@ -249,9 +245,6 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
               {/* In-Article Counseling Banner */}
               <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-[#652a7c] via-purple-900 to-indigo-900 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md mt-10">
                 <div className="space-y-1 text-center md:text-left">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 text-amber-300 border border-white/20 mb-1">
-                    Free Admissions Help
-                  </div>
                   <h3 className="font-extrabold text-lg sm:text-xl">
                     Need Guidance for Delhi University SOL?
                   </h3>

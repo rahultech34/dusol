@@ -14,6 +14,8 @@ import {
   Globe,
 } from "lucide-react";
 import { getAllStudentZoneItems } from "@/lib/firestore-cms";
+import { getCanonicalStudentZonePath } from "@/lib/url-mappings";
+import { HeroBackground } from "@/components/public/HeroBackground";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,9 @@ export const metadata: Metadata = {
   title: "Student Zone | DU SOL Support, Hall Ticket, Results & Portals 2026",
   description:
     "Direct student portal links, hall tickets, fee structures, study materials, assignment updates, and results for Delhi University School of Open Learning (DU SOL).",
+  alternates: {
+    canonical: "/student-zone",
+  },
 };
 
 export default async function StudentZoneIndexPage() {
@@ -32,24 +37,20 @@ export default async function StudentZoneIndexPage() {
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col">
       {/* Hero Section */}
-      <section className="bg-linear-to-b from-[#652a7c] via-purple-950 to-slate-900 text-white pt-12 pb-20 relative overflow-hidden">
+      <section className="bg-slate-950 text-white pt-12 pb-20 relative overflow-hidden">
+        <HeroBackground />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-amber-300 border border-white/20 mb-4 backdrop-blur-md">
-            <LifeBuoy className="w-3.5 h-3.5" />
-            <span>Official Student Support & Resource Hub</span>
-          </div>
-
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight max-w-3xl mx-auto">
             DU SOL <span className="text-amber-400">Student Zone</span>
           </h1>
 
-          <p className="mt-4 text-sm sm:text-base text-purple-100 max-w-2xl mx-auto leading-relaxed">
+          <p className="mt-4 text-sm sm:text-base text-slate-100 max-w-2xl mx-auto leading-relaxed">
             Quick access to hall tickets, study material downloads, annual examination results, fee structures, and the official DU SOL student dashboard.
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
-              href="/student-zone/admission"
+              href="/dusol-admission"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-slate-950 text-xs sm:text-sm font-extrabold transition-all shadow-lg shadow-amber-400/20"
             >
               <LifeBuoy className="w-4 h-4 text-slate-950" />
@@ -109,7 +110,7 @@ export default async function StudentZoneIndexPage() {
                   </div>
 
                   <h3 className="text-lg font-bold text-slate-900 group-hover:text-[#652a7c] transition-colors leading-snug">
-                    <Link href={`/student-zone/${item.slug}`}>
+                    <Link href={getCanonicalStudentZonePath(item)}>
                       {item.title}
                     </Link>
                   </h3>
@@ -136,7 +137,7 @@ export default async function StudentZoneIndexPage() {
 
                 <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
                   <Link
-                    href={`/student-zone/${item.slug}`}
+                    href={getCanonicalStudentZonePath(item)}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#652a7c] hover:underline"
                   >
                     <span>Read Guide</span>
@@ -175,7 +176,7 @@ export default async function StudentZoneIndexPage() {
           </div>
 
           <Link
-            href="/student-zone/admission"
+            href="/dusol-admission"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-colors"
           >
             <span>View Admission Guide</span>
