@@ -5,18 +5,14 @@ import Link from "next/link";
 import {
   PlusCircle,
   Search,
-  Filter,
   Eye,
   Edit2,
   Trash2,
   AlertCircle,
   CheckCircle2,
   ExternalLink,
-  BookOpen,
   LifeBuoy,
-  FileCheck,
   Globe,
-  Layers,
 } from "lucide-react";
 import { AdminLayoutWrapper } from "@/components/admin/AdminLayoutWrapper";
 import { StudentZoneItem } from "@/lib/types";
@@ -51,7 +47,19 @@ export function StudentZoneListPage() {
   };
 
   useEffect(() => {
-    fetchItems();
+    let active = true;
+    fetch("/api/admin/student-zone")
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (active && ok) setItems(data.items || []);
+      })
+      .catch((e) => console.error("Error fetching student zone items:", e))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleDelete = async (id: string) => {
@@ -65,7 +73,7 @@ export function StudentZoneListPage() {
       } else {
         setFeedback({ type: "error", text: "Failed to delete item." });
       }
-    } catch (e) {
+    } catch {
       setFeedback({ type: "error", text: "Network error while deleting item." });
     } finally {
       setDeleting(false);
@@ -94,7 +102,7 @@ export function StudentZoneListPage() {
       } else {
         setFeedback({ type: "error", text: "Failed to update status." });
       }
-    } catch (e) {
+    } catch {
       setFeedback({ type: "error", text: "Network error updating status." });
     } finally {
       setTimeout(() => setFeedback(null), 3000);

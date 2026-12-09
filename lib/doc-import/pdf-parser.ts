@@ -7,9 +7,14 @@ import { pathToFileURL } from "url";
 
 // Safe dynamic loader for pdf-parse supporting both CJS/ESM
 async function getPdfParserClass() {
-  const mod = await import("pdf-parse");
+  const mod = (await import("pdf-parse")) as unknown as {
+    PDFParse?: { new (opts: { data: Buffer }): { load: () => Promise<void>; getText: () => Promise<{ text?: string; pages?: unknown[] } | string> }; setWorker?: (url: string) => void };
+    default?: {
+      PDFParse?: { new (opts: { data: Buffer }): { load: () => Promise<void>; getText: () => Promise<{ text?: string; pages?: unknown[] } | string> }; setWorker?: (url: string) => void };
+    } & { new (opts: { data: Buffer }): { load: () => Promise<void>; getText: () => Promise<{ text?: string; pages?: unknown[] } | string> }; setWorker?: (url: string) => void };
+  };
   // Check if PDFParse class exists on module or default
-  const PDFParseClass = (mod as any).PDFParse || (mod as any).default?.PDFParse || (mod as any).default;
+  const PDFParseClass = mod.PDFParse || mod.default?.PDFParse || mod.default;
 
   if (PDFParseClass && typeof PDFParseClass.setWorker === "function") {
     try {
@@ -19,10 +24,6 @@ async function getPdfParserClass() {
       );
       if (fs.existsSync(localWorkerPath)) {
         PDFParseClass.setWorker(pathToFileURL(localWorkerPath).href);
-      } else {
-        PDFParseClass.setWorker(
-          "https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.296/legacy/build/pdf.worker.min.mjs"
-        );
       }
     } catch {
       // Ignore worker setup error if already initialized
@@ -38,12 +39,15 @@ export async function parsePdfBuffer(
   fileSize: number
 ): Promise<ParsedDocument> {
   const PDFParseClass = await getPdfParserClass();
+  if (!PDFParseClass) {
+    throw new Error("PDF parser module could not be loaded.");
+  }
   const parser = new PDFParseClass({ data: buffer });
   await parser.load();
 
   const textData = await parser.getText();
   const rawText = (typeof textData === "string" ? textData : textData?.text) || "";
-  const pages: any[] = textData?.pages || [];
+  const pages: unknown[] = typeof textData === "string" ? [] : textData?.pages || [];
 
   // Check if this appears to be a scanned PDF (almost no text despite pages)
   const isScannedPdf = pages.length > 0 && rawText.trim().length < 50;
@@ -58,7 +62,7 @@ export async function parsePdfBuffer(
   const paragraphs: string[] = [];
   const tables: ParsedTable[] = [];
 
-  let htmlParts: string[] = [];
+  const htmlParts: string[] = [];
   let inList: "ul" | "ol" | null = null;
   let currentTableRows: string[][] = [];
 

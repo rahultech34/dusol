@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { getHomePageContent } from "@/lib/home-page-cms";
+import { getAllNews } from "@/lib/firestore-cms";
 import { HomeClient } from "@/components/home/HomeClient";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const content = await getHomePageContent();
+  const [content, latestNews] = await Promise.all([
+    getHomePageContent(),
+    getAllNews(true).catch(() => []),
+  ]);
 
-  return <HomeClient content={content} />;
+  return <HomeClient content={content} latestNews={latestNews.slice(0, 4)} />;
 }

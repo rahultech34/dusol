@@ -16,11 +16,12 @@ import {
   Plus,
   Trash2,
   RotateCcw,
-  Sparkles,
+  Award,
   Layers,
-  ChevronRight,
-  BookOpen,
   ArrowUpRight,
+  ChevronUp,
+  ChevronDown,
+  Newspaper,
 } from "lucide-react";
 import { AdminLayoutWrapper } from "@/components/admin/AdminLayoutWrapper";
 import {
@@ -92,8 +93,11 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
       }
       setStatusMessage({ type: "success", text: "Home page content updated successfully!" });
       setTimeout(() => setStatusMessage(null), 4000);
-    } catch (e: any) {
-      setStatusMessage({ type: "error", text: e.message || "An unexpected error occurred" });
+    } catch (e: unknown) {
+      setStatusMessage({
+        type: "error",
+        text: e instanceof Error ? e.message : "An unexpected error occurred",
+      });
     } finally {
       setSaving(false);
     }
@@ -150,7 +154,11 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
   };
 
   // Notices
-  const updateNotice = (index: number, key: keyof HomePageNotice, val: any) => {
+  const updateNotice = (
+    index: number,
+    key: keyof HomePageNotice,
+    val: HomePageNotice[keyof HomePageNotice]
+  ) => {
     setContent((prev) => {
       const n = [...prev.notices];
       n[index] = { ...n[index], [key]: val };
@@ -178,6 +186,17 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
       ...prev,
       notices: prev.notices.filter((_, i) => i !== index),
     }));
+  };
+
+  const moveNotice = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    setContent((prev) => {
+      if (target < 0 || target >= prev.notices.length) return prev;
+      const next = [...prev.notices];
+      const [item] = next.splice(index, 1);
+      next.splice(target, 0, item);
+      return { ...prev, notices: next };
+    });
   };
 
   // Programmes
@@ -381,13 +400,13 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
     }));
   };
 
-  const tabs: { id: TabId; label: string; icon: any }[] = [
+  const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "seo", label: "1. SEO Meta", icon: Globe },
     { id: "about", label: "2. About DU SOL", icon: FileText },
     { id: "notices", label: "3. Latest Notices", icon: Bell },
     { id: "programmes", label: "4. Programmes Offered", icon: GraduationCap },
     { id: "eligibility", label: "5. Eligibility 2026", icon: CheckSquare },
-    { id: "whyChoose", label: "6. Who Should Consider", icon: Sparkles },
+    { id: "whyChoose", label: "6. Who Should Consider", icon: Award },
     { id: "admission", label: "7. Admission Procedure", icon: Layers },
     { id: "faqs", label: "8. FAQs (9 Questions)", icon: HelpCircle },
   ];
@@ -424,9 +443,17 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
               <div className="text-xs sm:text-sm font-bold text-slate-900">
                 Live Home Page Editor
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[11px] text-slate-400" suppressHydrationWarning>
                 {content.updatedAt
-                  ? `Last saved: ${new Date(content.updatedAt).toLocaleString()}`
+                  ? `Last saved: ${new Date(content.updatedAt).toLocaleString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                      timeZone: "Asia/Kolkata",
+                    })}`
                   : "Using initial configuration template"}
               </div>
             </div>
@@ -672,21 +699,30 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
         {/* Tab 3: Latest Notices */}
         {activeTab === "notices" && (
           <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
-            <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <div className="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900">3. Latest News (DU SOL Notices)</h3>
+                <h3 className="text-base font-bold text-slate-900">3. Latest News &amp; Notices</h3>
                 <p className="text-xs text-slate-500">
-                  10 official student zone notifications and updates.
+                  Manage homepage quick notices (also automatically showcases your latest /news articles).
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={addNotice}
-                className="px-3.5 py-1.5 rounded-xl bg-purple-50 text-[#652a7c] hover:bg-purple-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Notice</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/admin/news"
+                  className="px-3.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <Newspaper className="w-3.5 h-3.5" />
+                  <span>Open News CMS</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={addNotice}
+                  className="px-3.5 py-1.5 rounded-xl bg-purple-50 text-[#652a7c] hover:bg-purple-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Notice</span>
+                </button>
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -709,7 +745,7 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
                       />
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
                         <input
                           type="checkbox"
@@ -717,8 +753,27 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
                           onChange={(e) => updateNotice(idx, "isNew", e.target.checked)}
                           className="w-3.5 h-3.5 text-[#652a7c] rounded"
                         />
-                        <span className="font-semibold text-emerald-600">NEW Badge</span>
+                        <span className="font-semibold text-emerald-600">NEW</span>
                       </label>
+
+                      <button
+                        type="button"
+                        onClick={() => moveNotice(idx, -1)}
+                        disabled={idx === 0}
+                        className="p-1 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-700 disabled:opacity-30 cursor-pointer"
+                        title="Move Up"
+                      >
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveNotice(idx, 1)}
+                        disabled={idx === content.notices.length - 1}
+                        className="p-1 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-700 disabled:opacity-30 cursor-pointer"
+                        title="Move Down"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </button>
 
                       <button
                         type="button"
@@ -731,24 +786,36 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 pl-8">
-                    <span className="text-[11px] text-slate-400 font-semibold uppercase">URL:</span>
-                    <input
-                      type="text"
-                      value={notice.link}
-                      onChange={(e) => updateNotice(idx, "link", e.target.value)}
-                      placeholder="/student-zone"
-                      className="flex-1 px-3 py-1 rounded-lg border border-slate-200 text-xs text-sky-700 bg-white focus:outline-none focus:border-[#652a7c]"
-                    />
-                    <a
-                      href={notice.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-1 text-slate-400 hover:text-sky-600"
-                      title="Test link"
-                    >
-                      <ArrowUpRight className="w-4 h-4" />
-                    </a>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pl-8">
+                    <div className="sm:col-span-2 flex items-center gap-2">
+                      <span className="text-[11px] text-slate-400 font-semibold uppercase shrink-0">URL:</span>
+                      <input
+                        type="text"
+                        value={notice.link}
+                        onChange={(e) => updateNotice(idx, "link", e.target.value)}
+                        placeholder="/student-zone"
+                        className="flex-1 px-3 py-1 rounded-lg border border-slate-200 text-xs text-sky-700 bg-white focus:outline-none focus:border-[#652a7c]"
+                      />
+                      <a
+                        href={notice.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1 text-slate-400 hover:text-sky-600"
+                        title="Test link"
+                      >
+                        <ArrowUpRight className="w-4 h-4" />
+                      </a>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-slate-400 font-semibold uppercase shrink-0">Date:</span>
+                      <input
+                        type="text"
+                        value={notice.date || ""}
+                        onChange={(e) => updateNotice(idx, "date", e.target.value)}
+                        placeholder="e.g., Jul 2026"
+                        className="flex-1 px-3 py-1 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white focus:outline-none focus:border-[#652a7c]"
+                      />
+                    </div>
                   </div>
                 </div>
               ))}

@@ -56,6 +56,12 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
   const [isOpen, setIsOpen] = useState(false);
   const [defaultCourse, setDefaultCourse] = useState("");
   const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setIsOpen(false);
+  }
 
   // Keep track of pages where the popup has already been triggered or explicitly handled in this view
   const triggeredPagesRef = useRef<Set<string>>(new Set());
@@ -65,9 +71,7 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
       setDefaultCourse(courseOrEvent.trim());
     } else {
       const pageCourse = getCourseFromPathname(pathname || "");
-      if (pageCourse) {
-        setDefaultCourse(pageCourse);
-      }
+      setDefaultCourse(pageCourse || "");
     }
     setIsOpen(true);
     if (pathname) {
@@ -82,9 +86,8 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
     }
   };
 
-  // Close modal on route changes & remember last non-policy page for Back navigation
+  // Remember last non-policy page for Back navigation
   useEffect(() => {
-    setIsOpen(false);
     if (
       typeof window !== "undefined" &&
       pathname &&
@@ -111,18 +114,23 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
       return;
     }
 
-    // If modal already triggered or handled on this page view, do not set another timer
+    // If modal already triggered or handled on this page view, or user already submitted an enquiry, skip auto-popup
     if (triggeredPagesRef.current.has(pathname)) {
       return;
+    }
+    if (typeof window !== "undefined") {
+      try {
+        if (localStorage.getItem("dusol_enquiry_submitted") === "true") {
+          return;
+        }
+      } catch {}
     }
 
     const timer = setTimeout(() => {
       if (!triggeredPagesRef.current.has(pathname)) {
         triggeredPagesRef.current.add(pathname);
         const pageCourse = getCourseFromPathname(pathname);
-        if (pageCourse) {
-          setDefaultCourse(pageCourse);
-        }
+        setDefaultCourse(pageCourse || "");
         setIsOpen(true);
       }
     }, 10000); // 10 seconds

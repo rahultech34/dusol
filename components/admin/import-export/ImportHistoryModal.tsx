@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Clock, FileText, CheckCircle2, AlertCircle, FileCheck, Layers } from "lucide-react";
+import { X, Clock, FileText } from "lucide-react";
 import { ImportHistoryItem } from "@/lib/doc-import/types";
 
 interface ImportHistoryModalProps {
@@ -10,23 +10,29 @@ interface ImportHistoryModalProps {
 }
 
 export function ImportHistoryModal({ isOpen, onClose }: ImportHistoryModalProps) {
+  if (!isOpen) return null;
+  return <ImportHistoryModalContent onClose={onClose} />;
+}
+
+function ImportHistoryModalContent({ onClose }: { onClose: () => void }) {
   const [history, setHistory] = useState<ImportHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (isOpen) {
-      setLoading(true);
-      fetch("/api/admin/import/history")
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.history) setHistory(data.history);
-        })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+    let active = true;
+    fetch("/api/admin/import/history")
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data.history) setHistory(data.history);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200">

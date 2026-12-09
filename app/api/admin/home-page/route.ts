@@ -14,10 +14,10 @@ export async function GET() {
   try {
     const content = await getHomePageContent();
     return NextResponse.json({ success: true, content });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[GET /api/admin/home-page] Error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to fetch home page content" },
+      { error: error instanceof Error ? error.message : "Failed to fetch home page content" },
       { status: 500 }
     );
   }
@@ -48,10 +48,10 @@ export async function POST(request: NextRequest) {
       success: true,
       message: "Home page content updated successfully",
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[POST /api/admin/home-page] Error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to update home page content" },
+      { error: error instanceof Error ? error.message : "Failed to update home page content" },
       { status: 500 }
     );
   }

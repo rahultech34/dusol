@@ -36,7 +36,10 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, id: result.id });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to save program" }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to save program" },
+      { status: 500 }
+    );
   }
 }

@@ -12,7 +12,6 @@ import {
   ArrowRight,
   ShieldCheck,
   Award,
-  Sparkles,
   CheckCircle2,
 } from "lucide-react";
 import { useAdmissionModal } from "@/components/admission/AdmissionModalContext";
@@ -34,7 +33,7 @@ export function Footer() {
 
       {/* Pre-Footer Action Banner */}
       <div className="border-b border-slate-800/80 bg-gradient-to-r from-slate-950 via-[#652a7c]/15 to-slate-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="site-container py-8 sm:py-10">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6 bg-slate-900/60 border border-slate-800 p-6 sm:p-8 rounded-2xl backdrop-blur-md shadow-xl">
             <div className="flex items-center gap-4 text-center sm:text-left">
               <div>
@@ -70,7 +69,7 @@ export function Footer() {
       </div>
 
       {/* Main Footer Directory Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12 relative z-10">
+      <div className="site-container pt-12 sm:pt-16 pb-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
           {/* Column 1: Brand & Legacy (4 Cols) */}
           <div className="lg:col-span-4 flex flex-col justify-between space-y-5">
@@ -260,6 +259,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/news" className="hover:text-white transition-colors">
+                  Latest News &amp; Notices
+                </Link>
+              </li>
+              <li>
                 <Link href="/blogs" className="hover:text-white transition-colors">
                   Admissions Blog
                 </Link>
@@ -327,7 +331,7 @@ export function Footer() {
 
       {/* Bottom Legal Disclaimer Bar */}
       <div className="border-t border-slate-900 bg-black/50 py-5 text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           <p className="text-[11px] leading-relaxed text-slate-400 text-justify sm:text-left">
             <strong className="text-slate-300 font-semibold">Important Disclaimer: </strong>
             This web portal is an independent academic counseling and information service operated in partnership with Edukyu to assist prospective students with admissions, curriculum details, and academic guidance. &quot;University of Delhi&quot; and &quot;DU SOL&quot; are registered university entities. All formal enrollments, registration IDs, examinations, and official fee receipts are directly administered through the official Delhi University SOL portal.{" "}

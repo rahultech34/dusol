@@ -30,7 +30,7 @@ export function ProgramDirectoryPage({ type, programs }: ProgramDirectoryPagePro
       {/* Header */}
       <section className="relative overflow-hidden bg-slate-950 text-white py-14 sm:py-20">
         <HeroBackground />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+        <div className="site-container text-center relative z-10">
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
             {title}
           </h1>
@@ -42,7 +42,7 @@ export function ProgramDirectoryPage({ type, programs }: ProgramDirectoryPagePro
 
       {/* Course Cards Grid */}
       <section className="py-12 sm:py-16 flex-1">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           {programs.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 p-8 max-w-md mx-auto">
               <GraduationCap className="w-12 h-12 text-[#652a7c] mx-auto mb-3" />

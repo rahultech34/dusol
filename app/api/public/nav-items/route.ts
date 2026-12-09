@@ -160,7 +160,7 @@ export async function GET(request: Request) {
         },
       }
     );
-  } catch (error: any) {
+  } catch {
     // Graceful fallback without crashing or throwing
     return NextResponse.json({
       success: true,

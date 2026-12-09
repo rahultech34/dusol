@@ -223,8 +223,8 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
         router.push(listUrl);
         router.refresh();
       }, 1000);
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
       setSaving(false);
     }
   };
@@ -312,7 +312,7 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as "basic" | "guide" | "eligibility" | "curriculum" | "fees" | "seo")}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === tab.id
                   ? "bg-[#652a7c] text-white shadow-xs"
@@ -422,7 +422,7 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
               </h3>
               <select
                 value={status}
-                onChange={(e) => setStatus(e.target.value as any)}
+                onChange={(e) => setStatus(e.target.value as "draft" | "published")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-xs sm:text-sm text-slate-900 outline-none focus:border-[#652a7c]"
               >
                 <option value="published">Published (Live on Website)</option>

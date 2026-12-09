@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { GraduationCap, BookOpen, Clock, ArrowRightCircle, Sparkles } from "lucide-react";
+import { GraduationCap, BookOpen, Clock, ArrowRightCircle } from "lucide-react";
 import { useAdmissionModal } from "@/components/admission/AdmissionModalContext";
 import { HomePageContent } from "@/lib/home-page-types";
 
@@ -21,7 +21,7 @@ export function ProgrammesTableSection({ data }: ProgrammesTableSectionProps) {
 
   return (
     <section className="py-14 sm:py-18 lg:py-20 bg-slate-50/70 border-b border-slate-200/80">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="site-container">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -30,7 +30,7 @@ export function ProgrammesTableSection({ data }: ProgrammesTableSectionProps) {
         </div>
 
         {/* Intro description */}
-        <div className="max-w-4xl mx-auto mb-10 text-xs sm:text-sm text-slate-700 leading-relaxed text-justify sm:text-left space-y-3">
+        <div className="mb-10 text-xs sm:text-sm text-slate-700 leading-relaxed text-justify sm:text-left space-y-3">
           {intro.split("\n\n").map((para, i) => (
             <p key={i}>{para}</p>
           ))}
@@ -38,11 +38,11 @@ export function ProgrammesTableSection({ data }: ProgrammesTableSectionProps) {
 
         {/* Tab switch */}
         <div className="flex justify-center mb-8">
-          <div className="inline-flex p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <div className="inline-flex flex-wrap justify-center gap-1 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
             <button
               type="button"
               onClick={() => setActiveTab("bachelor")}
-              className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === "bachelor"
                   ? "bg-[#652a7c] text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
@@ -54,7 +54,7 @@ export function ProgrammesTableSection({ data }: ProgrammesTableSectionProps) {
             <button
               type="button"
               onClick={() => setActiveTab("master")}
-              className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === "master"
                   ? "bg-[#652a7c] text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-900"

@@ -21,6 +21,12 @@ const ENQBOOKS_API_URL =
 const ENQBOOKS_API_METHOD = (process.env.CRM_ENQ_API_METHOD || "POST").toUpperCase();
 const ENQBOOKS_ENABLED = (process.env.CRM_ENQ_ENABLED || "false").toLowerCase() === "true";
 
+// Official DU SOL CRM identifiers (always enforced so leads go under DU SOL's name)
+const DEFAULT_UNIVERSITY_NAME = process.env.CRM_UNIVERSITY_NAME || "Delhi University (DU SOL)";
+const DEFAULT_UNIVERSITY_CODE = process.env.CRM_UNIVERSITY_CODE || "DU_SOL";
+const DEFAULT_SOURCE_NAME = process.env.CRM_SOURCE_NAME || "WS_DUSOL";
+const DEFAULT_SOURCE_ID = process.env.CRM_SOURCE_ID || "499";
+
 // Comprehensive program name to CRM ID mapping from Edukyu CRM
 const PROGRAM_MAPPING: Record<string, string> = {
   // Core DU SOL UG Programs
@@ -126,7 +132,7 @@ function resolveProgramId(courseName?: string): string {
   return "SD00000002";
 }
 
-function sanitizeText(val: any): string {
+function sanitizeText(val: unknown): string {
   if (typeof val !== "string") return String(val || "").trim();
   return val.replace(/[\r\n\t]+/g, " ").trim().substring(0, 250);
 }
@@ -142,16 +148,11 @@ export async function POST(req: NextRequest) {
     const course = sanitizeText(body.course || body.programme || body.program || "DU SOL Admission");
     const city = sanitizeText(body.city || body.state || "Delhi NCR");
     const state = sanitizeText(body.state || body.city || "Delhi NCR");
-    const university_name = sanitizeText(body.university_name || "Delhi University (DU SOL)");
-    const university_code = sanitizeText(body.university_code || "DU_SOL");
-    const source_name = sanitizeText(
-      (body.source_name && body.source_name !== "WS" ? body.source_name : "") ||
-      (body.source && body.source !== "website_form" && body.source !== "WS" ? body.source : "") ||
-      "WS_DUSOL"
-    );
-    const source_id = sanitizeText(
-      body.source_id && body.source_id !== "49" ? body.source_id : "499"
-    );
+    const university_name = DEFAULT_UNIVERSITY_NAME;
+    const university_code = DEFAULT_UNIVERSITY_CODE;
+    const source_name = DEFAULT_SOURCE_NAME;
+    const source_id = DEFAULT_SOURCE_ID;
+    const form_source = sanitizeText(body.form_source || body.source || "website_form");
     const supplier_id = sanitizeText(body.supplier_id || "");
 
     const referer = req.headers.get("referer") || "";
@@ -213,6 +214,7 @@ export async function POST(req: NextRequest) {
         university_code,
         source_name,
         source_id,
+        form_source,
         supplier_id,
         page_url,
         data_from: page_url,
@@ -240,21 +242,37 @@ export async function POST(req: NextRequest) {
       });
 
       const crmText = await crmRes.text();
-      let crmData: any = null;
+      let crmData: {
+        status?: string | boolean;
+        success?: boolean;
+        lead_id?: string;
+        message?: string;
+      } | null = null;
       try {
         crmData = JSON.parse(crmText);
       } catch {}
 
-      if (crmRes.ok && (crmData?.status === "success" || crmRes.status === 200)) {
+      const isExplicitCrmError =
+        crmData &&
+        (crmData.status === "error" ||
+          crmData.status === "failed" ||
+          crmData.status === false ||
+          crmData.success === false);
+
+      if (
+        crmRes.ok &&
+        !isExplicitCrmError &&
+        (crmData?.status === "success" || crmData?.success === true || crmRes.status === 200)
+      ) {
         crmSuccess = true;
         crmLeadId = crmData?.lead_id || "";
         crmMsg = crmData?.message || "Lead data inserted successfully into CRM";
       } else {
         crmMsg = crmData?.message || crmText || `HTTP ${crmRes.status}`;
       }
-    } catch (crmErr: any) {
+    } catch (crmErr: unknown) {
       console.error("[leads API] Pujariwala CRM dispatch error:", crmErr);
-      crmMsg = crmErr?.message || "Network error while connecting to CRM";
+      crmMsg = crmErr instanceof Error ? crmErr.message : "Network error while connecting to CRM";
     }
 
     // 4. Optional Enqbooks forward
@@ -288,13 +306,32 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    console.log(`[Lead Captured] Name: ${name}, Mobile: ${mobile}, Course: ${course}, CRM Synced: ${crmSuccess}`);
+    console.log(`[Lead Captured] Name: ${name}, Mobile: ${mobile}, Course: ${course}, Source: ${source_name}/${source_id} (${form_source}), DB: ${Boolean(leadId)}, CRM Synced: ${crmSuccess}`);
+
+    if (!leadId && !crmSuccess) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Unable to submit your enquiry right now. Please try again or call our helpline.",
+          crmError: crmMsg || undefined,
+        },
+        {
+          status: 502,
+          headers: {
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+          },
+        }
+      );
+    }
+
+    const refId = leadId || `DUSOL-2026-${Math.floor(100000 + Math.random() * 900000)}`;
 
     return NextResponse.json(
       {
         success: true,
         message: "Enquiry submitted successfully. An official counselor will connect with you shortly.",
         leadId,
+        refId,
         crmSynced: crmSuccess,
       },
       {
@@ -304,10 +341,10 @@ export async function POST(req: NextRequest) {
         },
       }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[leads API] Unhandled exception:", error);
     return NextResponse.json(
-      { success: false, message: error?.message || "Failed to process lead submission." },
+      { success: false, message: error instanceof Error ? error.message : "Failed to process lead submission." },
       { status: 500 }
     );
   }

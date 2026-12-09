@@ -42,7 +42,7 @@ export function AdmissionProcedureSection({ data }: AdmissionProcedureSectionPro
 
   return (
     <section className="py-14 sm:py-18 lg:py-20 bg-white border-b border-slate-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="site-container">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">

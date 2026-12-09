@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
       <section className="bg-slate-950 text-white py-12 sm:py-16 relative overflow-hidden">
         <HeroBackground />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="site-container relative z-10">
           <div className="mb-4">
             <BackButton />
           </div>
@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
 
       {/* Main Content Area */}
       <section className="py-10 sm:py-16 flex-1">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="site-container space-y-8">
               {/* Introduction Box */}
               <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm leading-relaxed space-y-3">
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">

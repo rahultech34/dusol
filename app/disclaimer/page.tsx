@@ -12,7 +12,6 @@ import {
   Phone,
   Mail,
   Scale,
-  Sparkles,
   ArrowRight,
   Info,
 } from "lucide-react";
@@ -77,7 +76,7 @@ export default function DisclaimerPage() {
       text: "To the extent permitted by applicable law, Edukyu Pvt. Ltd. shall not be held liable for any direct or indirect loss, damage, inconvenience, or adverse consequence arising from reliance on website content, calculation outputs, third-party information, changes in university policies, admission decisions, or inaccuracies and omissions in published information.",
     },
     {
-      icon: Sparkles,
+      icon: ShieldCheck,
       title: "Transparency and Student Support",
       text: "Our objective is to help students and learners make informed educational decisions by providing accessible information, university comparisons, educational resources, and guidance. Edukyu aims to maintain transparency and present information responsibly without misleading users about institutional affiliations, official recognition, or admission outcomes.",
     },
@@ -89,7 +88,7 @@ export default function DisclaimerPage() {
       <section className="bg-slate-950 text-white py-12 sm:py-16 relative overflow-hidden">
         <HeroBackground />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="site-container relative z-10">
           <div className="max-w-3xl">
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
               Website Disclaimer & Guidance Policy
@@ -103,7 +102,7 @@ export default function DisclaimerPage() {
 
       {/* Main Content Area */}
       <section className="py-10 sm:py-16 flex-1">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="site-container space-y-8">
               {/* Primary Disclaimer Box */}
               <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm leading-relaxed">
                 <h2 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">

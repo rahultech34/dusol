@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import {
   getAllBlogs,
+  getAllNews,
   getAllPrograms,
   getAllStudentZoneItems,
 } from "@/lib/firestore-cms";
@@ -57,6 +58,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/news`,
+      lastModified: currentDate,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+    {
       url: `${baseUrl}/privacy-policy`,
       lastModified: currentDate,
       changeFrequency: "monthly",
@@ -77,21 +84,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // 2. Fetch all published dynamic content from CMS
-  const [blogs, ugPrograms, pgPrograms, mbaPrograms, studentZoneItems] =
+  const [blogs, newsList, ugPrograms, pgPrograms, mbaPrograms, studentZoneItems] =
     await Promise.all([
       getAllBlogs(true).catch(() => []),
+      getAllNews(true).catch(() => []),
       getAllPrograms("ug", true).catch(() => []),
       getAllPrograms("pg", true).catch(() => []),
       getAllPrograms("mba", true).catch(() => []),
       getAllStudentZoneItems(true).catch(() => []),
     ]);
 
-  // 3. Dynamic Blogs
+  // 3. Dynamic Blogs & News
   const blogRoutes: MetadataRoute.Sitemap = blogs.map((blog) => ({
     url: `${baseUrl}/blogs/${blog.slug}`,
     lastModified: blog.updatedAt ? new Date(blog.updatedAt) : currentDate,
     changeFrequency: "weekly",
     priority: 0.7,
+  }));
+
+  const newsRoutes: MetadataRoute.Sitemap = newsList.map((item) => ({
+    url: `${baseUrl}/news/${item.slug}`,
+    lastModified: item.updatedAt ? new Date(item.updatedAt) : currentDate,
+    changeFrequency: "daily",
+    priority: 0.75,
   }));
 
   // 4. Dynamic Undergraduate Programs (canonical root URLs)
@@ -132,6 +147,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...pgRoutes,
     ...mbaRoutes,
     ...blogRoutes,
+    ...newsRoutes,
     ...studentZoneRoutes,
   ];
 }

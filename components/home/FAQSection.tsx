@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, HelpCircle, MessageCircleQuestion, PhoneCall, Sparkles } from "lucide-react";
+import { ChevronDown, PhoneCall } from "lucide-react";
 import { useAdmissionModal } from "@/components/admission/AdmissionModalContext";
 import { HomePageFAQ } from "@/lib/home-page-types";
 
@@ -67,7 +67,7 @@ export function FAQSection({ data }: FAQSectionProps) {
 
   return (
     <section className="py-16 sm:py-20 lg:py-24 bg-slate-50 border-t border-slate-200/80">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="site-container">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">

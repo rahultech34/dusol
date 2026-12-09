@@ -30,7 +30,19 @@ export default function CategoriesPage() {
   };
 
   useEffect(() => {
-    fetchCategories();
+    let active = true;
+    fetch("/api/admin/categories")
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (active && ok) setCategories(data.categories || []);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -54,8 +66,8 @@ export default function CategoriesPage() {
         const data = await res.json();
         setFeedback({ type: "error", text: data.error || "Failed to add category." });
       }
-    } catch (e: any) {
-      setFeedback({ type: "error", text: e.message });
+    } catch (e: unknown) {
+      setFeedback({ type: "error", text: e instanceof Error ? e.message : "Failed to add category." });
     } finally {
       setSaving(false);
       setTimeout(() => setFeedback(null), 3000);
@@ -72,7 +84,7 @@ export default function CategoriesPage() {
         setCategories(categories.filter((c) => c.slug !== slug));
         setFeedback({ type: "success", text: "Category deleted." });
       }
-    } catch (e) {
+    } catch {
       setFeedback({ type: "error", text: "Failed to delete category." });
     } finally {
       setTimeout(() => setFeedback(null), 3000);

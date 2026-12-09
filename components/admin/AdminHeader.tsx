@@ -2,30 +2,27 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Menu,
-  Bell,
-  Search,
-  ExternalLink,
-  LogOut,
-  Database,
-  CheckCircle2,
-  ChevronRight,
-} from "lucide-react";
+import { Menu, ExternalLink, LogOut, Database, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 
 interface AdminHeaderProps {
   onToggleMobile: () => void;
+  desktopOpen?: boolean;
+  onToggleDesktop?: () => void;
   title: string;
   subtitle?: string;
   adminName?: string;
+  dbConnected?: boolean;
 }
 
 export function AdminHeader({
   onToggleMobile,
+  desktopOpen = true,
+  onToggleDesktop,
   title,
   subtitle,
   adminName = "Administrator",
+  dbConnected = true,
 }: AdminHeaderProps) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -36,15 +33,15 @@ export function AdminHeader({
       await fetch("/api/admin/auth/logout", { method: "POST" });
       router.push("/admin/login");
       router.refresh();
-    } catch (e) {
+    } catch {
       setLoggingOut(false);
     }
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between">
-      {/* Left: Mobile hamburger & Page Title */}
-      <div className="flex items-center gap-3">
+    <header className="h-16 bg-white border-b border-slate-200 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-3">
+      {/* Left: Hamburger / Reopen Sidebar & Page Title */}
+      <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onToggleMobile}
@@ -54,22 +51,44 @@ export function AdminHeader({
           <Menu className="w-5 h-5" />
         </button>
 
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+        {!desktopOpen && onToggleDesktop && (
+          <button
+            type="button"
+            onClick={onToggleDesktop}
+            className="hidden md:flex p-2 -ml-2 rounded-xl text-slate-500 hover:text-[#652a7c] hover:bg-purple-50 cursor-pointer"
+            title="Expand Sidebar"
+          >
+            <PanelLeftOpen className="w-5 h-5" />
+          </button>
+        )}
+
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-[11px] text-slate-500 hidden sm:block">{subtitle}</p>
+            <p className="text-[11px] text-slate-500 hidden sm:block truncate">{subtitle}</p>
           )}
         </div>
       </div>
 
       {/* Right: Status badge & Actions */}
-      <div className="flex items-center gap-2.5 sm:gap-4">
-        {/* Firebase Connected Indicator */}
-        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold text-emerald-700">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Firestore Synced</span>
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Database Indicator */}
+        <div
+          className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold ${
+            dbConnected
+              ? "bg-emerald-50 border-emerald-200/80 text-emerald-700"
+              : "bg-amber-50 border-amber-200/80 text-amber-700"
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              dbConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+            }`}
+          />
+          <Database className="w-3 h-3" />
+          <span>{dbConnected ? "Firestore Synced" : "Local Fallback"}</span>
         </div>
 
         {/* Live Site Link */}
@@ -101,9 +120,10 @@ export function AdminHeader({
             onClick={handleLogout}
             disabled={loggingOut}
             title="Log Out"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-xs font-semibold"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">{loggingOut ? "..." : "Log Out"}</span>
           </button>
         </div>
       </div>

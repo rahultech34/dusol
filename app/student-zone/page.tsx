@@ -2,16 +2,9 @@ import React from "react";
 import Link from "next/link";
 import {
   LifeBuoy,
-  Search,
   ExternalLink,
   ArrowRight,
-  FileText,
-  Clock,
-  Sparkles,
-  BookOpen,
-  HelpCircle,
   ShieldCheck,
-  Globe,
 } from "lucide-react";
 import { getAllStudentZoneItems } from "@/lib/firestore-cms";
 import { getCanonicalStudentZonePath } from "@/lib/url-mappings";
@@ -39,7 +32,7 @@ export default async function StudentZoneIndexPage() {
       {/* Hero Section */}
       <section className="bg-slate-950 text-white pt-12 pb-20 relative overflow-hidden">
         <HeroBackground />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+        <div className="site-container relative z-10 text-center">
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight max-w-3xl mx-auto">
             DU SOL <span className="text-amber-400">Student Zone</span>
           </h1>
@@ -62,7 +55,7 @@ export default async function StudentZoneIndexPage() {
       </section>
 
       {/* Main Content Grid */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20 pb-20 w-full">
+      <section className="site-container -mt-8 relative z-20 pb-20 w-full">
         {/* Categories Bar */}
         {categories.length > 0 && (
           <div className="flex flex-wrap items-center justify-center gap-2 mb-8 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-md">

@@ -10,7 +10,6 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  ExternalLink,
   LifeBuoy,
   Globe,
   FileDown,
@@ -144,8 +143,8 @@ export function StudentZoneForm({ initialData, isEdit = false }: StudentZoneForm
         router.push("/admin/student-zone");
         router.refresh();
       }, 1000);
-    } catch (err: any) {
-      setFeedback({ type: "error", text: err.message });
+    } catch (err: unknown) {
+      setFeedback({ type: "error", text: err instanceof Error ? err.message : "Failed to save item." });
       setSaving(false);
     }
   };

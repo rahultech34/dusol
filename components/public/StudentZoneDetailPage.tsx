@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   LifeBuoy,
@@ -10,15 +10,12 @@ import {
   Phone,
   MessageSquare,
   Globe,
-  ExternalLink,
   FileDown,
   ListOrdered,
   BookOpen,
   GraduationCap,
   Mail,
-  MapPin,
   ArrowRight,
-  HelpCircle,
 } from "lucide-react";
 import { StudentZoneItem } from "@/lib/types";
 import { getCanonicalStudentZonePath } from "@/lib/url-mappings";
@@ -38,18 +35,21 @@ export function StudentZoneDetailPage({
   const { openModal } = useAdmissionModal();
   const [activeSection, setActiveSection] = useState<string>("overview");
 
-  const navItems = [
-    { id: "overview", label: "Overview & Highlights" },
-    ...(item.quickSteps && item.quickSteps.length > 0
-      ? [{ id: "procedure", label: "Step-by-Step Procedure" }]
-      : []),
-    ...(item.content ? [{ id: "guide", label: "Complete Guide & Details" }] : []),
-    { id: "portal-links", label: "Official Portal Access" },
-    { id: "helpline", label: "Helpline & Support" },
-    ...(relatedItems.length > 0
-      ? [{ id: "related", label: "Other Student Resources" }]
-      : []),
-  ];
+  const navItems = useMemo(
+    () => [
+      { id: "overview", label: "Overview & Highlights" },
+      ...(item.quickSteps && item.quickSteps.length > 0
+        ? [{ id: "procedure", label: "Step-by-Step Procedure" }]
+        : []),
+      ...(item.content ? [{ id: "guide", label: "Complete Guide & Details" }] : []),
+      { id: "portal-links", label: "Official Portal Access" },
+      { id: "helpline", label: "Helpline & Support" },
+      ...(relatedItems.length > 0
+        ? [{ id: "related", label: "Other Student Resources" }]
+        : []),
+    ],
+    [item.quickSteps, item.content, relatedItems.length]
+  );
 
   // Active section tracking via scroll position
   useEffect(() => {
@@ -91,10 +91,10 @@ export function StudentZoneDetailPage({
       {/* Hero Header with 2-Column Layout & Hero Admission Form */}
       <section className="bg-slate-950 text-white pt-8 pb-14 lg:pt-12 lg:pb-18 relative overflow-hidden">
         <HeroBackground />
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="site-container relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left Column: Resource Details, Highlights & Badges (7 cols) */}
-            <div className="lg:col-span-7 space-y-4 sm:space-y-5">
+            <div className="lg:col-span-7 min-w-0 space-y-4 sm:space-y-5">
               {/* Main Heading H1 */}
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
                 {item.title}
@@ -119,7 +119,7 @@ export function StudentZoneDetailPage({
                 </div>
                 <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-sky-400" />
-                  <span>NAAC 'A++' Accredited</span>
+                  <span>NAAC &apos;A++&apos; Accredited</span>
                 </div>
                 <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2">
                   <Clock className="w-4 h-4 text-amber-300" />
@@ -147,7 +147,7 @@ export function StudentZoneDetailPage({
               <div className="pt-2 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => openModal(item.title)}
+                  onClick={openModal}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#652a7c] hover:bg-[#521f66] active:bg-[#431754] text-white text-xs sm:text-sm font-bold transition-all shadow-lg shadow-[#652a7c]/20 cursor-pointer"
                 >
                   <GraduationCap className="w-4 h-4" />
@@ -196,7 +196,6 @@ export function StudentZoneDetailPage({
                 formTitle="Apply for DU SOL Admission 2026-27"
                 formSubtitle="Free 1-on-1 Academic Counseling · Session 2026-27"
                 source={`student_zone_${item.slug}`}
-                sourceName={`Student Zone: ${item.title}`}
               />
             </div>
           </div>
@@ -204,8 +203,8 @@ export function StudentZoneDetailPage({
       </section>
 
       {/* Sticky In-Page Quick Navigation */}
-      <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-18 sm:top-20 z-30 shadow-xs">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-16 sm:top-[66px] z-30 shadow-xs">
+        <div className="site-container">
           <div className="flex gap-2 sm:gap-3 overflow-x-auto py-3 sm:py-3.5 no-scrollbar text-xs sm:text-sm font-semibold">
             {navItems.map((navItem) => (
               <button
@@ -227,12 +226,12 @@ export function StudentZoneDetailPage({
 
       {/* Full Width Linear Content Sections matching ProgramDetailPage */}
       <section className="py-10 lg:py-14 flex-1">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 lg:space-y-12">
+        <div className="site-container space-y-10 lg:space-y-12">
           
           {/* Section 1: Overview & Highlights */}
           <div
             id="overview"
-            className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
+            className="w-full min-w-0 bg-white p-5 sm:p-8 lg:p-12 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
           >
             <div className="border-b border-slate-100 pb-4">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -336,7 +335,7 @@ export function StudentZoneDetailPage({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <button
                 type="button"
-                onClick={() => openModal(item.title)}
+                onClick={openModal}
                 className="p-5 rounded-2xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200/80 transition-all flex items-center justify-between group cursor-pointer text-left"
               >
                 <div>

@@ -4,14 +4,9 @@ import React, { useState, useRef } from "react";
 import {
   X,
   UploadCloud,
-  FileText,
   AlertCircle,
   CheckCircle2,
-  Sparkles,
   FileCheck,
-  FileCode,
-  ArrowRight,
-  ShieldAlert,
 } from "lucide-react";
 import { ImportSection, FieldMappingResult } from "@/lib/doc-import/types";
 import { ImportReviewModal } from "./ImportReviewModal";
@@ -118,8 +113,8 @@ export function ImportModal({
 
       setMappingResult(data.mapped);
       setShowReview(true);
-    } catch (e: any) {
-      setError(e.message || "An error occurred during file extraction.");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "An error occurred during file extraction.");
     } finally {
       setProcessing(false);
     }
@@ -262,7 +257,7 @@ export function ImportModal({
               disabled={!selectedFile || processing}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#652a7c] hover:bg-[#522265] text-white text-xs font-bold shadow-md shadow-[#652a7c]/20 transition-all cursor-pointer disabled:opacity-50"
             >
-              <Sparkles className="w-4 h-4" />
+              <FileCheck className="w-4 h-4" />
               <span>{processing ? "Extracting..." : "Process & Map Document"}</span>
             </button>
           </div>
@@ -278,7 +273,7 @@ export function ImportModal({
             onClose();
           }}
           mappingResult={mappingResult}
-          onSuccess={(id) => {
+          onSuccess={() => {
             setShowReview(false);
             onClose();
             onSuccess();

@@ -56,5 +56,6 @@ export const NAV_LINKS: NavCategory[] = [
   { title: "Master Programs", href: "/pg-programs", hasDropdown: true, type: "master" },
   { title: "MBA Specialization", href: "/mba", hasDropdown: true, type: "mba" },
   { title: "Student Zone", href: "/student-zone", hasDropdown: true, type: "student" },
+  { title: "News", href: "/news", hasDropdown: false },
   { title: "Blogs", href: "/blogs", hasDropdown: false },
 ];

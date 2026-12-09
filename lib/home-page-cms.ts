@@ -61,11 +61,12 @@ export async function getHomePageContent(): Promise<HomePageContent> {
       timestamp: now,
     };
     return content;
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errObj = error as { code?: number; message?: string; details?: string } | null;
     const isQuota =
-      error?.code === 8 ||
-      error?.message?.includes("RESOURCE_EXHAUSTED") ||
-      error?.details?.includes("Quota exceeded");
+      errObj?.code === 8 ||
+      errObj?.message?.includes("RESOURCE_EXHAUSTED") ||
+      errObj?.details?.includes("Quota exceeded");
     if (!isQuota) {
       console.error("[getHomePageContent] Error:", error);
     }
@@ -92,8 +93,11 @@ export async function saveHomePageContent(
       timestamp: Date.now(),
     };
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[saveHomePageContent] Error:", error);
-    return { success: false, error: error.message || "Failed to save homepage content" };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to save homepage content",
+    };
   }
 }

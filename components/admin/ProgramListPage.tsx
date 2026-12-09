@@ -6,7 +6,6 @@ import {
   PlusCircle,
   Search,
   Filter,
-  Eye,
   Edit2,
   Trash2,
   AlertCircle,
@@ -53,8 +52,6 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
       : type === "pg"
       ? "/admin/pg-programs"
       : "/admin/mba-specializations";
-  const publicBaseUrl =
-    type === "mba" ? "/mba" : "";
 
   const fetchPrograms = async () => {
     try {
@@ -72,7 +69,19 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
   };
 
   useEffect(() => {
-    fetchPrograms();
+    let active = true;
+    fetch(`/api/admin/programs?type=${type}`)
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (active && ok) setPrograms(data.programs || []);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [type]);
 
   const handleDelete = async (id: string) => {
@@ -86,7 +95,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
       } else {
         setFeedback({ type: "error", text: "Failed to delete program." });
       }
-    } catch (e) {
+    } catch {
       setFeedback({ type: "error", text: "Network error while deleting." });
     } finally {
       setDeleting(false);
@@ -112,7 +121,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
         });
         setTimeout(() => setFeedback(null), 3000);
       }
-    } catch (e) {
+    } catch {
       setFeedback({ type: "error", text: "Failed to update status." });
     }
   };

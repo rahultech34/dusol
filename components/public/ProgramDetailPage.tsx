@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   GraduationCap,
   Clock,
@@ -28,15 +28,18 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
   const [activeSection, setActiveSection] = useState<string>("overview");
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
-  const navItems = [
-    { id: "overview", label: "Program Overview" },
-    ...(program.content ? [{ id: "guide", label: "Complete Course Guide" }] : []),
-    { id: "eligibility", label: "Eligibility & Admission" },
-    { id: "curriculum", label: "Curriculum Syllabus" },
-    { id: "fees", label: "Fee Structure" },
-    { id: "careers", label: "Career Scope" },
-    ...(program.faqs && program.faqs.length > 0 ? [{ id: "faqs", label: "FAQs" }] : []),
-  ];
+  const navItems = useMemo(
+    () => [
+      { id: "overview", label: "Program Overview" },
+      ...(program.content ? [{ id: "guide", label: "Complete Course Guide" }] : []),
+      { id: "eligibility", label: "Eligibility & Admission" },
+      { id: "curriculum", label: "Curriculum Syllabus" },
+      { id: "fees", label: "Fee Structure" },
+      { id: "careers", label: "Career Scope" },
+      ...(program.faqs && program.faqs.length > 0 ? [{ id: "faqs", label: "FAQs" }] : []),
+    ],
+    [program.content, program.faqs]
+  );
 
   // Active section tracking via scroll position
   useEffect(() => {
@@ -78,10 +81,10 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
       {/* Hero Header with Admission Form */}
       <section className="bg-slate-950 text-white pt-8 pb-14 lg:pt-12 lg:pb-18 relative overflow-hidden">
         <HeroBackground />
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="site-container relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left Column: Program Details & Badges */}
-            <div className="lg:col-span-7 space-y-4 sm:space-y-5">
+            <div className="lg:col-span-7 min-w-0 space-y-4 sm:space-y-5">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
                 {program.name}
               </h1>
@@ -161,9 +164,9 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
         </div>
       </section>
 
-      {/* Sticky In-Page Quick Navigation (Properly offset below navbar height 72px / 80px) */}
-      <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-18 sm:top-20 z-30 shadow-xs">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Sticky In-Page Quick Navigation (Properly offset below navbar height 64px / 66px) */}
+      <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-16 sm:top-[66px] z-30 shadow-xs">
+        <div className="site-container">
           <div className="flex gap-2 sm:gap-3 overflow-x-auto py-3 sm:py-3.5 no-scrollbar text-xs sm:text-sm font-semibold">
             {navItems.map((item) => (
               <button
@@ -185,12 +188,12 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
 
       {/* Full Width Linear Content Sections */}
       <section className="py-10 lg:py-14 flex-1">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 lg:space-y-12">
+        <div className="site-container space-y-10 lg:space-y-12">
           
           {/* Section 1: Program Overview */}
           <div
             id="overview"
-            className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
+            className="w-full min-w-0 bg-white p-5 sm:p-8 lg:p-12 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
           >
             <div className="border-b border-slate-100 pb-4">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -231,7 +234,7 @@ export function ProgramDetailPage({ program }: ProgramDetailPageProps) {
           {program.content && (
             <div
               id="guide"
-              className="w-full bg-white p-6 sm:p-10 lg:p-12 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
+              className="w-full min-w-0 bg-white p-5 sm:p-8 lg:p-12 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs space-y-6 scroll-mt-36"
             >
               <div className="border-b border-slate-100 pb-4">
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">

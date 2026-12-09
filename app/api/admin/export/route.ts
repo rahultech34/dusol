@@ -31,23 +31,23 @@ export async function POST(request: NextRequest) {
     const format = (body.format as ExportFormat) || "json";
     const ids = Array.isArray(body.ids) ? (body.ids as string[]) : null;
 
-    let items: any[] = [];
+    let items: Array<{ id?: string; slug?: string } & Record<string, unknown>> = [];
 
     if (section === "blogs") {
-      items = await getAllBlogs(false);
+      items = (await getAllBlogs(false)) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
     } else if (section === "ug" || section === "pg" || section === "mba") {
-      items = await getAllPrograms(section, false);
+      items = (await getAllPrograms(section, false)) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
     } else if (section === "student-zone") {
-      items = await getAllStudentZoneItems(false);
+      items = (await getAllStudentZoneItems(false)) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
     } else if (section === "categories") {
-      items = await getAllCategories();
+      items = (await getAllCategories()) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
     } else {
       return NextResponse.json({ error: "Invalid section specified." }, { status: 400 });
     }
 
     // Filter by specific IDs if requested
     if (ids && ids.length > 0) {
-      items = items.filter((item) => ids.includes(item.id || item.slug));
+      items = items.filter((item) => ids.includes(item.id || item.slug || ""));
     }
 
     if (items.length === 0) {
@@ -103,8 +103,9 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ error: "Unsupported export format." }, { status: 400 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[api/admin/export] Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to generate export file." }, { status: 500 });
+    const msg = error instanceof Error ? error.message : "Failed to generate export file.";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
