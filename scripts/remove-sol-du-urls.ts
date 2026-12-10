@@ -50,7 +50,7 @@ function sanitizeString(str: string): string {
   return cleaned;
 }
 
-function sanitizeObject(obj: any): any {
+function sanitizeObject(obj: unknown): unknown {
   if (!obj) return obj;
   if (typeof obj === "string") {
     return sanitizeString(obj);
@@ -59,7 +59,7 @@ function sanitizeObject(obj: any): any {
     return obj.map((item) => sanitizeObject(item));
   }
   if (typeof obj === "object") {
-    const newObj: any = {};
+    const newObj: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(obj)) {
       if (key === "externalLink" && typeof val === "string" && val.includes("sol.du.ac.in")) {
         newObj[key] = "";
@@ -95,7 +95,7 @@ async function sanitizeAllCollections() {
       const stringified = JSON.stringify(original);
 
       if (stringified.includes("sol.du.ac.in")) {
-        const sanitized = sanitizeObject(original);
+        const sanitized = sanitizeObject(original) as Record<string, unknown>;
         await db.collection(col).doc(doc.id).set(sanitized);
         updatedCount++;
         console.log(`  ✓ Cleaned ${col}/${doc.id}`);

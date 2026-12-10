@@ -1,58 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getAdminFromRequest } from "@/lib/auth";
+import { getMediaList } from "@/lib/firestore-cms";
+import { deleteMediaFile } from "@/lib/media-storage";
 import { getDb } from "@/lib/firebase-admin";
-import fs from "fs/promises";
-import path from "path";
 
-export async function GET() {
-  const admin = await getCurrentAdmin();
+export async function GET(request: NextRequest) {
+  const admin = await getAdminFromRequest(request);
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = getDb();
-  const mediaList: any[] = [];
-
-  if (db) {
-    try {
-      const snap = await db.collection("media").orderBy("createdAt", "desc").get();
-      snap.forEach((doc: any) => {
-        mediaList.push({ id: doc.id, ...doc.data() });
-      });
-    } catch (e) {
-      console.warn("[Media API] Firestore fetch failed, falling back to directory scan:", e);
-    }
+  try {
+    const media = await getMediaList();
+    return NextResponse.json({ media });
+  } catch (error) {
+    console.error("[Media API] Error:", error);
+    return NextResponse.json({ error: "Failed to fetch media library" }, { status: 500 });
   }
-
-  // Fallback to reading public/uploads if Firestore collection is empty
-  if (mediaList.length === 0) {
-    try {
-      const uploadsDir = path.join(process.cwd(), "public", "uploads");
-      const files = await fs.readdir(uploadsDir);
-      for (const file of files) {
-        if (!file.startsWith(".")) {
-          const stats = await fs.stat(path.join(uploadsDir, file));
-          mediaList.push({
-            id: file,
-            name: file,
-            fileName: file,
-            url: `/uploads/${file}`,
-            size: stats.size,
-            type: "image",
-            createdAt: stats.birthtime.toISOString(),
-          });
-        }
-      }
-    } catch (e) {
-      // directory might not exist yet
-    }
-  }
-
-  return NextResponse.json({ media: mediaList });
 }
 
 export async function DELETE(request: NextRequest) {
-  const admin = await getCurrentAdmin();
+  const admin = await getAdminFromRequest(request);
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -64,16 +32,18 @@ export async function DELETE(request: NextRequest) {
   }
 
   const db = getDb();
+  let filename = id;
   if (db) {
     try {
+      const doc = await db.collection("media").doc(id).get();
+      if (doc.exists) {
+        const data = doc.data();
+        filename = (data?.filename || data?.fileName || id) as string;
+      }
       await db.collection("media").doc(id).delete();
-    } catch (e) {}
+    } catch {}
   }
 
-  try {
-    const filePath = path.join(process.cwd(), "public", "uploads", id);
-    await fs.unlink(filePath);
-  } catch (e) {}
-
+  await deleteMediaFile(filename);
   return NextResponse.json({ success: true });
 }

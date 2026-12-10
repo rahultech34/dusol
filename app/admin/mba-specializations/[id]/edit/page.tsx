@@ -25,7 +25,7 @@ export default async function EditMBASpecializationPage({
   return (
     <AdminLayoutWrapper
       title={`Edit: ${program.name}`}
-      subtitle={`Manage MBA Specialization curriculum, fees, and details. Last updated ${new Date(program.updatedAt).toLocaleString()}`}
+      subtitle={`Manage MBA Specialization curriculum, fees, and details. Last updated ${new Date(program.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}`}
       adminEmail={admin.email}
       adminName={admin.name}
     >

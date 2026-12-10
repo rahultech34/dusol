@@ -1,7 +1,46 @@
-import { ImportSection, ExportFormat } from "./types";
-import { Document, Paragraph, TextRun, Packer, HeadingLevel, Table, TableRow, TableCell, WidthType, BorderStyle } from "docx";
+import { ImportSection } from "./types";
+import { Document, Paragraph, TextRun, Packer, HeadingLevel, Table, TableRow, TableCell, WidthType } from "docx";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+
+interface ExportFeeItem {
+  title?: string;
+  amount?: string;
+  note?: string;
+}
+
+interface ExportCurriculumItem {
+  semesterOrYear?: string;
+  subjects?: string[];
+}
+
+export interface ExportRecord {
+  id?: string;
+  title?: string;
+  name?: string;
+  slug?: string;
+  category?: string;
+  author?: string;
+  status?: string;
+  tags?: string[];
+  excerpt?: string;
+  content?: string;
+  description?: string;
+  overview?: string;
+  summary?: string;
+  type?: string;
+  degree?: string;
+  duration?: string;
+  eligibility?: string;
+  admissionProcess?: string;
+  externalLink?: string;
+  downloadUrl?: string;
+  quickSteps?: string[];
+  fees?: ExportFeeItem[];
+  curriculum?: ExportCurriculumItem[];
+  createdAt?: string;
+  updatedAt?: string;
+}
 
 // Strip HTML tags to get clean plain text
 export function stripHtml(html: string): string {
@@ -22,7 +61,7 @@ export function stripHtml(html: string): string {
 }
 
 // ---------------- 1. JSON EXPORT ----------------
-export function generateJsonExport(items: any[], section: ImportSection): string {
+export function generateJsonExport(items: ExportRecord[], section: ImportSection): string {
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
@@ -36,11 +75,11 @@ export function generateJsonExport(items: any[], section: ImportSection): string
 }
 
 // ---------------- 2. CSV EXPORT ----------------
-export function generateCsvExport(items: any[], section: ImportSection): string {
+export function generateCsvExport(items: ExportRecord[], section: ImportSection): string {
   if (items.length === 0) return "";
 
   let headers: string[] = [];
-  let rowMapper: (item: any) => string[] = () => [];
+  let rowMapper: (item: ExportRecord) => string[] = () => [];
 
   if (section === "blogs") {
     headers = ["Title", "Slug", "Category", "Author", "Status", "Tags", "Excerpt", "Created At", "Updated At"];
@@ -100,8 +139,8 @@ export function generateCsvExport(items: any[], section: ImportSection): string 
 }
 
 // ---------------- 3. DOCX EXPORT ----------------
-export async function generateDocxExport(items: any[], section: ImportSection): Promise<Buffer> {
-  const sectionChildren: any[] = [];
+export async function generateDocxExport(items: ExportRecord[], section: ImportSection): Promise<Buffer> {
+  const sectionChildren: Array<Paragraph | Table> = [];
 
   // Header Title
   const sectionTitle =
@@ -220,7 +259,7 @@ export async function generateDocxExport(items: any[], section: ImportSection): 
           ],
         }),
         ...item.fees.map(
-          (f: any) =>
+          (f: ExportFeeItem) =>
             new TableRow({
               children: [
                 new TableCell({ children: [new Paragraph({ text: f.title || "" })] }),
@@ -286,7 +325,7 @@ export async function generateDocxExport(items: any[], section: ImportSection): 
 }
 
 // ---------------- 4. PDF EXPORT ----------------
-export async function generatePdfExport(items: any[], section: ImportSection): Promise<Buffer> {
+export async function generatePdfExport(items: ExportRecord[], section: ImportSection): Promise<Buffer> {
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -372,7 +411,8 @@ export async function generatePdfExport(items: any[], section: ImportSection): P
     ]);
   }
 
-  const autoTableFn = (autoTable as any).default || autoTable;
+  const autoTableMod = autoTable as unknown as { default?: typeof autoTable };
+  const autoTableFn = autoTableMod.default || autoTable;
   autoTableFn(doc, {
     startY: 46,
     head: [tableHeaders],

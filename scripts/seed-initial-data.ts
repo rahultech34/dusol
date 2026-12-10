@@ -20,19 +20,25 @@ const db = getFirestore();
 async function seed() {
   console.log("🌱 Seeding initial CMS data to Cloud Firestore...");
 
-  // 1. Ensure Super Admin user
-  const hashedPassword = await bcrypt.hash("admin123", 10);
-  await db.collection("adminUsers").doc("admin@distanceeducation.com").set(
-    {
-      email: "admin@distanceeducation.com",
-      name: "Super Admin",
-      role: "admin",
-      password: hashedPassword,
-      updatedAt: new Date().toISOString(),
-    },
-    { merge: true }
-  );
-  console.log("✅ Admin user verified: admin@distanceeducation.com");
+  // 1. Optionally create/update admin user only when explicit env vars are supplied
+  const seedEmail = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase();
+  const seedPassword = process.env.ADMIN_SEED_PASSWORD;
+  if (seedEmail && seedPassword) {
+    const hashedPassword = await bcrypt.hash(seedPassword, 10);
+    await db.collection("adminUsers").doc(seedEmail).set(
+      {
+        email: seedEmail,
+        name: "Super Admin",
+        role: "admin",
+        password: hashedPassword,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+    console.log("✅ Admin user verified:", seedEmail);
+  } else {
+    console.log("ℹ️ Skipping adminUsers seed (set ADMIN_SEED_EMAIL & ADMIN_SEED_PASSWORD to create/update an admin).");
+  }
 
   // 2. Seed Default UG Programs
   const ugPrograms = [

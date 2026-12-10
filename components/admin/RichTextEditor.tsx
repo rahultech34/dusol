@@ -10,14 +10,18 @@ import {
   Heading2,
   Heading3,
   Heading4,
+  Heading5,
+  Heading6,
   List,
   ListOrdered,
   Quote,
   Link as LinkIcon,
   Image as ImageIcon,
+  Video as VideoIcon,
   Code,
   Eye,
   FileText,
+  Columns2,
   Minus,
   RemoveFormatting,
   Undo2,
@@ -25,17 +29,32 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignJustify,
   Table as TableIcon,
-  ExternalLink,
   Unlink,
   X,
   Edit2,
+  Palette,
+  ArrowUpDown,
+  FolderOpen,
+  UploadCloud,
+  PlayCircle,
+  Pilcrow,
 } from "lucide-react";
+import { MediaLibraryModal, ALLOWED_IMAGE_ACCEPT, validateImageFile } from "./MediaLibraryModal";
+import { sanitizePublicHtml, sanitizeSafeUrl } from "@/lib/sanitize";
+import {
+  ALLOWED_VIDEO_ACCEPT,
+  inferVideoMimeType,
+  toYouTubeEmbedUrl,
+  validateVideoFile,
+} from "@/lib/blog-media";
 
 interface RichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  minHeightClass?: string;
 }
 
 // Cleans messy clipboard HTML from Microsoft Word, Google Docs, Excel, or web pastes
@@ -45,11 +64,9 @@ function cleanPastedHtml(html: string): string {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, "text/html");
 
-    // Remove scripts, styles, meta, comments, xml tags
     const removeElements = doc.querySelectorAll("script, style, meta, link, xml");
     removeElements.forEach((el) => el.remove());
 
-    // Remove colgroups and cols that have hardcoded pixel/pt widths that squish columns
     const colgroups = doc.querySelectorAll("colgroup, col");
     colgroups.forEach((el) => el.remove());
 
@@ -58,7 +75,6 @@ function cleanPastedHtml(html: string): string {
         const el = node as HTMLElement;
         const tagName = el.tagName.toLowerCase();
 
-        // Strip non-standard Word & Google Docs attributes and fixed dimensions
         const attrsToRemove: string[] = [];
         for (let i = 0; i < el.attributes.length; i++) {
           const attr = el.attributes[i];
@@ -89,7 +105,6 @@ function cleanPastedHtml(html: string): string {
         }
         attrsToRemove.forEach((a) => el.removeAttribute(a));
 
-        // For tables, rows, cells: strip hardcoded width/height inline styles
         if (["table", "thead", "tbody", "tfoot", "tr", "th", "td"].includes(tagName)) {
           if (el.style.width) el.style.removeProperty("width");
           if (el.style.minWidth) el.style.removeProperty("min-width");
@@ -102,10 +117,8 @@ function cleanPastedHtml(html: string): string {
           if (!el.getAttribute("style")) el.removeAttribute("style");
         }
 
-        // Clean children first
         Array.from(el.childNodes).forEach(cleanNode);
 
-        // Unwrap redundant empty spans
         if (tagName === "span" && el.attributes.length === 0) {
           const parent = el.parentNode;
           if (parent) {
@@ -120,7 +133,6 @@ function cleanPastedHtml(html: string): string {
 
     Array.from(doc.body.childNodes).forEach(cleanNode);
 
-    // If pasted table has no <thead> but has rows, convert first row cells to <th>
     const tables = doc.querySelectorAll("table");
     tables.forEach((tbl) => {
       const firstRow = tbl.querySelector("tr");
@@ -140,22 +152,20 @@ function cleanPastedHtml(html: string): string {
     });
 
     return doc.body.innerHTML;
-  } catch (err) {
+  } catch {
     return html;
   }
 }
 
-// Sanitizes tables in DOM: cleans fixed width constraints, fixes split numbers like 1<br>0, and properly aligns number columns
+// Sanitizes tables in DOM: cleans fixed width constraints, fixes split numbers like 1<br>0, and aligns number columns
 function sanitizeEditorTables(container: HTMLElement | null) {
   if (!container) return;
   const tables = container.querySelectorAll("table");
   if (tables.length === 0) return;
 
   tables.forEach((tbl) => {
-    // 1. Remove colgroup/col with fixed narrow widths
     tbl.querySelectorAll("colgroup, col").forEach((col) => col.remove());
 
-    // 2. Remove fixed width attributes
     tbl.removeAttribute("width");
     tbl.removeAttribute("border");
     tbl.removeAttribute("cellspacing");
@@ -163,7 +173,6 @@ function sanitizeEditorTables(container: HTMLElement | null) {
     (tbl as HTMLElement).style.removeProperty("width");
     (tbl as HTMLElement).style.removeProperty("table-layout");
 
-    // 3. Inspect rows
     const rows = Array.from(tbl.querySelectorAll("tr"));
     const firstRow = rows[0];
     const firstHeader = firstRow?.children[0];
@@ -183,7 +192,6 @@ function sanitizeEditorTables(container: HTMLElement | null) {
     rows.forEach((row, rowIdx) => {
       const firstCell = row.children[0] as HTMLElement | undefined;
       if (firstCell) {
-        // Fix any split numbers like "1<br>0", "1<br/>0", "1\n0"
         let inner = firstCell.innerHTML;
         if (/(\d+)\s*<br\s*\/?>\s*(\d+)/i.test(inner)) {
           inner = inner.replace(/(\d+)\s*<br\s*\/?>\s*(\d+)/gi, "$1$2");
@@ -204,7 +212,6 @@ function sanitizeEditorTables(container: HTMLElement | null) {
         }
       }
 
-      // Clean all cells in row
       Array.from(row.children).forEach((cell) => {
         const htmlCell = cell as HTMLElement;
         htmlCell.removeAttribute("width");
@@ -219,7 +226,6 @@ function sanitizeEditorTables(container: HTMLElement | null) {
         if (htmlCell.style.height) htmlCell.style.removeProperty("height");
         if (htmlCell.style.wordBreak) htmlCell.style.removeProperty("word-break");
 
-        // Clean paragraphs inside cell
         htmlCell.querySelectorAll("p, div, span").forEach((child) => {
           const htmlChild = child as HTMLElement;
           if (htmlChild.style.width) htmlChild.style.removeProperty("width");
@@ -233,8 +239,16 @@ function sanitizeEditorTables(container: HTMLElement | null) {
   });
 }
 
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 interface ActiveFormats {
-  block: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "blockquote" | "";
+  block: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "blockquote" | "pre" | "";
   bold: boolean;
   italic: boolean;
   underline: boolean;
@@ -242,24 +256,43 @@ interface ActiveFormats {
   alignLeft: boolean;
   alignCenter: boolean;
   alignRight: boolean;
+  alignJustify: boolean;
   bulletList: boolean;
   orderedList: boolean;
   link: boolean;
 }
 
+const COLOR_PRESETS = [
+  "#0f172a",
+  "#652a7c",
+  "#4338ca",
+  "#0369a1",
+  "#047857",
+  "#b45309",
+  "#be123c",
+  "#64748b",
+];
+
+const SPACING_OPTIONS = [
+  { label: "Compact (1.3)", lineHeight: "1.35", marginBottom: "0.5em" },
+  { label: "Standard (1.6)", lineHeight: "1.6", marginBottom: "0.9em" },
+  { label: "Relaxed (1.85)", lineHeight: "1.85", marginBottom: "1.15em" },
+  { label: "Spacious (2.1)", lineHeight: "2.1", marginBottom: "1.4em" },
+];
+
 export function RichTextEditor({
   value,
   onChange,
   placeholder = "Write your article content here...",
+  minHeightClass = "min-h-[380px]",
 }: RichTextEditorProps) {
-  // Tabs: "visual" (WYSIWYG content), "code" (raw HTML tags), "preview" (final styled preview)
-  const [activeTab, setActiveTab] = useState<"visual" | "code" | "preview">("visual");
+  const [activeTab, setActiveTab] = useState<"visual" | "preview" | "split" | "code">("visual");
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const savedRangeRef = useRef<Range | null>(null);
   const isInternalUpdate = useRef(false);
 
-  // Active toolbar formats state (to highlight H1, H2, P, Bold, etc. when selected/active)
   const [activeFormats, setActiveFormats] = useState<ActiveFormats>({
-    block: "",
+    block: "p",
     bold: false,
     italic: false,
     underline: false,
@@ -267,1177 +300,1350 @@ export function RichTextEditor({
     alignLeft: false,
     alignCenter: false,
     alignRight: false,
+    alignJustify: false,
     bulletList: false,
     orderedList: false,
     link: false,
   });
 
-  // Link Modal & Floating Link Tooltip State
-  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+  // Popovers & Modals
+  const [colorPopoverOpen, setColorPopoverOpen] = useState(false);
+  const [spacingPopoverOpen, setSpacingPopoverOpen] = useState(false);
+
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkText, setLinkText] = useState("");
-  const [linkOpenInNewTab, setLinkOpenInNewTab] = useState(true);
-  const [editingAnchor, setEditingAnchor] = useState<HTMLAnchorElement | null>(null);
-  const savedSelectionRange = useRef<Range | null>(null);
+  const [linkTargetBlank, setLinkTargetBlank] = useState(true);
+  const [linkNofollow, setLinkNofollow] = useState(false);
+  const [isEditingLink, setIsEditingLink] = useState(false);
+  const editingAnchorRef = useRef<HTMLAnchorElement | null>(null);
 
-  // Floating Link Bar (when clicking an existing link in the editor)
-  const [floatingLink, setFloatingLink] = useState<{
-    anchor: HTMLAnchorElement;
-    href: string;
-    text: string;
-    x: number;
-    y: number;
-  } | null>(null);
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageAlt, setImageAlt] = useState("");
+  const [imageCaption, setImageCaption] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
+  const [imageModalError, setImageModalError] = useState<string | null>(null);
+  const [isEditingImg, setIsEditingImg] = useState(false);
+  const editingImgRef = useRef<HTMLImageElement | null>(null);
 
-  // Inspects current cursor/selection and detects active block and inline formats
-  const updateActiveFormats = useCallback(() => {
-    if (activeTab !== "visual" || !editorRef.current) return;
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [videoMode, setVideoMode] = useState<"youtube" | "upload">("youtube");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [youtubeTitle, setYoutubeTitle] = useState("");
+  const [uploadedVideoUrl, setUploadedVideoUrl] = useState("");
+  const [uploadedVideoAlt, setUploadedVideoAlt] = useState("");
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoModalError, setVideoModalError] = useState<string | null>(null);
 
+  const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableCols, setTableCols] = useState(3);
+  const [tableHasHeader, setTableHasHeader] = useState(true);
+  const [insideTable, setInsideTable] = useState(false);
+
+  const saveSelection = useCallback(() => {
     const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
-
-    const node = sel.anchorNode;
-    if (!node || !editorRef.current.contains(node)) return;
-
-    // 1. Detect Block element (h1, h2, h3, h4, h5, h6, p, blockquote) and ancestor inline styles
-    let blockTag: ActiveFormats["block"] = "";
-    let curr: Node | null = node;
-    let hasLink = false;
-    let hasBulletList = false;
-    let hasOrderedList = false;
-    let isBold = false;
-    let isItalic = false;
-    let isUnderline = false;
-    let isStrike = false;
-
-    while (curr && curr !== editorRef.current) {
-      if (curr.nodeType === Node.ELEMENT_NODE) {
-        const el = curr as HTMLElement;
-        const tag = el.tagName.toLowerCase();
-        if (!blockTag && ["h1", "h2", "h3", "h4", "h5", "h6", "p", "blockquote"].includes(tag)) {
-          blockTag = tag as ActiveFormats["block"];
-        }
-        if (tag === "a") hasLink = true;
-        if (tag === "ul") hasBulletList = true;
-        if (tag === "ol") hasOrderedList = true;
-        if (
-          tag === "b" ||
-          tag === "strong" ||
-          el.style.fontWeight === "bold" ||
-          parseInt(el.style.fontWeight || "0", 10) >= 700
-        ) {
-          isBold = true;
-        }
-        if (tag === "i" || tag === "em" || el.style.fontStyle === "italic") {
-          isItalic = true;
-        }
-        if (tag === "u" || el.style.textDecoration?.includes("underline")) {
-          isUnderline = true;
-        }
-        if (
-          tag === "s" ||
-          tag === "strike" ||
-          tag === "del" ||
-          el.style.textDecoration?.includes("line-through")
-        ) {
-          isStrike = true;
-        }
-      }
-      curr = curr.parentNode;
+    if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
     }
+  }, []);
 
-    // Fallback to queryCommandValue for formatBlock
-    if (!blockTag) {
-      try {
-        const val = (document.queryCommandValue("formatBlock") || "").toLowerCase().replace(/<|>/g, "");
-        if (["h1", "h2", "h3", "h4", "h5", "h6", "p", "blockquote"].includes(val)) {
-          blockTag = val as ActiveFormats["block"];
-        }
-      } catch (e) {}
+  const restoreSelection = useCallback(() => {
+    const range = savedRangeRef.current;
+    if (!range) return;
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
     }
+  }, []);
 
-    if (!blockTag && editorRef.current.contains(node)) {
-      blockTag = "p";
-    }
-
-    // 2. Query document formatting commands
-    let alignLeft = false;
-    let alignCenter = false;
-    let alignRight = false;
-
-    try {
-      if (!isBold) isBold = document.queryCommandState("bold");
-      if (!isItalic) isItalic = document.queryCommandState("italic");
-      if (!isUnderline) isUnderline = document.queryCommandState("underline");
-      if (!isStrike) isStrike = document.queryCommandState("strikeThrough");
-      alignLeft = document.queryCommandState("justifyLeft");
-      alignCenter = document.queryCommandState("justifyCenter");
-      alignRight = document.queryCommandState("justifyRight");
-      if (!hasBulletList) hasBulletList = document.queryCommandState("insertUnorderedList");
-      if (!hasOrderedList) hasOrderedList = document.queryCommandState("insertOrderedList");
-    } catch (e) {}
-
-    setActiveFormats({
-      block: blockTag,
-      bold: isBold,
-      italic: isItalic,
-      underline: isUnderline,
-      strikeThrough: isStrike,
-      alignLeft,
-      alignCenter,
-      alignRight,
-      bulletList: hasBulletList,
-      orderedList: hasOrderedList,
-      link: hasLink,
-    });
-  }, [activeTab]);
-
-  // Listen for selection changes anywhere within the editor
-  useEffect(() => {
-    const handleSelectionChange = () => {
-      const sel = window.getSelection();
-      if (
-        editorRef.current &&
-        sel &&
-        sel.anchorNode &&
-        editorRef.current.contains(sel.anchorNode)
-      ) {
-        updateActiveFormats();
-      }
-    };
-    document.addEventListener("selectionchange", handleSelectionChange);
-    return () => {
-      document.removeEventListener("selectionchange", handleSelectionChange);
-    };
-  }, [updateActiveFormats]);
-
-  // Sync initial and external changes to Visual Editor and sanitize tables
-  useEffect(() => {
-    if (editorRef.current && !isInternalUpdate.current) {
-      if (editorRef.current.innerHTML !== (value || "")) {
-        editorRef.current.innerHTML = value || "";
-      }
-      sanitizeEditorTables(editorRef.current);
-    }
-    isInternalUpdate.current = false;
-  }, [value, activeTab]);
-
-  // Handle typing inside Visual Editor
-  const handleEditorInput = useCallback(() => {
-    if (editorRef.current) {
-      isInternalUpdate.current = true;
-      const html = editorRef.current.innerHTML;
-      onChange(html === "<p><br></p>" || html === "<br>" ? "" : html);
-    }
+  const syncHtmlToParent = useCallback(() => {
+    if (!editorRef.current) return;
+    sanitizeEditorTables(editorRef.current);
+    isInternalUpdate.current = true;
+    onChange(editorRef.current.innerHTML);
   }, [onChange]);
 
-  // Execute formatting command on selected text in visual editor
-  // IMPORTANT: Toolbar buttons use onMouseDown={(e) => e.preventDefault()} so selection is never lost
-  const execCmd = (command: string, arg: string | undefined = undefined) => {
-    if (activeTab !== "visual") {
-      setActiveTab("visual");
-      setTimeout(() => {
-        editorRef.current?.focus();
-        document.execCommand(command, false, arg);
-        handleEditorInput();
-        updateActiveFormats();
-      }, 50);
+  // Sync external `value` prop into contentEditable DOM
+  useEffect(() => {
+    if (isInternalUpdate.current) {
+      isInternalUpdate.current = false;
       return;
     }
-
-    editorRef.current?.focus();
-    document.execCommand(command, false, arg);
-    handleEditorInput();
-    updateActiveFormats();
-    setTimeout(updateActiveFormats, 15);
-  };
-
-  // Robust Heading and Block formatting with cross-browser compatibility
-  const formatHeading = (tag: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "blockquote") => {
-    if (activeTab !== "visual") {
-      setActiveTab("visual");
-      setTimeout(() => formatHeading(tag), 50);
-      return;
+    if (editorRef.current && editorRef.current.innerHTML !== (value || "")) {
+      editorRef.current.innerHTML = value || "";
+      sanitizeEditorTables(editorRef.current);
     }
+  }, [value, activeTab]);
 
-    editorRef.current?.focus();
-    const cleanTag = tag.toLowerCase();
-
-    // Check current selection
+  const updateActiveFormats = useCallback(() => {
+    if (typeof document === "undefined") return;
     const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) {
-      editorRef.current?.focus();
-    }
+    if (!sel || !editorRef.current?.contains(sel.anchorNode)) return;
 
-    try {
-      // 1. Try bracketed tag name (Firefox and Chrome standard)
-      let ok = document.execCommand("formatBlock", false, `<${cleanTag}>`);
-      if (!ok) {
-        // 2. Try modern clean tag name
-        ok = document.execCommand("formatBlock", false, cleanTag);
-      }
-      if (!ok) {
-        // 3. Try uppercase tag name
-        document.execCommand("formatBlock", false, cleanTag.toUpperCase());
-      }
-    } catch (e) {
-      try {
-        document.execCommand("formatBlock", false, `<${cleanTag}>`);
-      } catch (err) {}
-    }
-
-    handleEditorInput();
-    updateActiveFormats();
-    setTimeout(updateActiveFormats, 15);
-  };
-
-  // Smart paste handler that strips Word/Docs junk and pastes real formatted content
-  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const htmlData = e.clipboardData.getData("text/html");
-    const plainText = e.clipboardData.getData("text/plain");
-
-    let cleanContent = "";
-    if (htmlData) {
-      cleanContent = cleanPastedHtml(htmlData);
-    } else if (plainText) {
-      // If user pasted raw HTML code string as text, render it into elements!
-      if (plainText.trim().startsWith("<") && plainText.includes(">")) {
-        cleanContent = cleanPastedHtml(plainText);
-      } else {
-        // Convert plain paragraphs
-        cleanContent = plainText
-          .split(/\n\s*\n/)
-          .map((para) => `<p>${para.trim().replace(/\n/g, "<br/>")}</p>`)
-          .join("");
-      }
-    }
-
-    document.execCommand("insertHTML", false, cleanContent);
-    sanitizeEditorTables(editorRef.current);
-    handleEditorInput();
-  };
-
-  const openLinkModal = (anchorToEdit?: HTMLAnchorElement | null) => {
-    if (activeTab !== "visual") {
-      setActiveTab("visual");
-    }
-
-    const sel = window.getSelection();
-    let currentAnchor: HTMLAnchorElement | null = anchorToEdit || null;
-
-    if (!currentAnchor && sel && sel.rangeCount > 0) {
-      const range = sel.getRangeAt(0);
-      savedSelectionRange.current = range.cloneRange();
-
-      let parent: Node | null = sel.anchorNode;
-      while (parent && parent !== editorRef.current) {
-        if (parent.nodeName === "A") {
-          currentAnchor = parent as HTMLAnchorElement;
-          break;
-        }
-        parent = parent.parentNode;
-      }
-    }
-
-    if (currentAnchor) {
-      setEditingAnchor(currentAnchor);
-      setLinkUrl(currentAnchor.getAttribute("href") || "");
-      setLinkText(currentAnchor.textContent || "");
-      setLinkOpenInNewTab(currentAnchor.target === "_blank");
-    } else {
-      setEditingAnchor(null);
-      setLinkUrl("https://");
-      const selectedText = sel ? sel.toString().trim() : "";
-      setLinkText(selectedText);
-      setLinkOpenInNewTab(true);
-    }
-
-    setFloatingLink(null);
-    setIsLinkModalOpen(true);
-  };
-
-  const handleSaveLink = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!linkUrl.trim()) return;
-
-    let cleanUrl = linkUrl.trim();
-    if (
-      !cleanUrl.startsWith("http://") &&
-      !cleanUrl.startsWith("https://") &&
-      !cleanUrl.startsWith("mailto:") &&
-      !cleanUrl.startsWith("tel:") &&
-      !cleanUrl.startsWith("/") &&
-      !cleanUrl.startsWith("#")
-    ) {
-      cleanUrl = `https://${cleanUrl}`;
-    }
-
-    if (editingAnchor) {
-      // 1. Updating existing link in place!
-      editingAnchor.setAttribute("href", cleanUrl);
-      if (linkText.trim()) {
-        editingAnchor.textContent = linkText.trim();
-      }
-      if (linkOpenInNewTab) {
-        editingAnchor.setAttribute("target", "_blank");
-        editingAnchor.setAttribute("rel", "noopener noreferrer");
-      } else {
-        editingAnchor.removeAttribute("target");
-        editingAnchor.removeAttribute("rel");
-      }
-    } else {
-      // 2. Inserting a brand new link
-      editorRef.current?.focus();
-      const sel = window.getSelection();
-
-      if (savedSelectionRange.current && sel) {
-        sel.removeAllRanges();
-        sel.addRange(savedSelectionRange.current);
-      }
-
-      const currentSel = window.getSelection();
-      if (currentSel && currentSel.rangeCount > 0) {
-        const range = currentSel.getRangeAt(0);
-        const a = document.createElement("a");
-        a.href = cleanUrl;
-        a.textContent = linkText.trim() || cleanUrl;
-        if (linkOpenInNewTab) {
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-        }
-
-        range.deleteContents();
-        range.insertNode(a);
-
-        // Move cursor after the inserted link
-        range.setStartAfter(a);
-        range.setEndAfter(a);
-        currentSel.removeAllRanges();
-        currentSel.addRange(range);
-      }
-    }
-
-    handleEditorInput();
-    setIsLinkModalOpen(false);
-    setEditingAnchor(null);
-    savedSelectionRange.current = null;
-  };
-
-  const handleRemoveLink = () => {
-    const targetAnchor = editingAnchor || floatingLink?.anchor;
-    if (targetAnchor && editorRef.current?.contains(targetAnchor)) {
-      const text = targetAnchor.textContent || "";
-      const textNode = document.createTextNode(text);
-      targetAnchor.parentNode?.replaceChild(textNode, targetAnchor);
-      handleEditorInput();
-    }
-    setIsLinkModalOpen(false);
-    setEditingAnchor(null);
-    setFloatingLink(null);
-  };
-
-  const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement;
-    const anchor = target.closest("a");
-    if (anchor && editorRef.current?.contains(anchor)) {
-      e.preventDefault();
-      const rect = anchor.getBoundingClientRect();
-      const parentRect = editorRef.current.parentElement?.getBoundingClientRect();
-      if (parentRect) {
-        setFloatingLink({
-          anchor,
-          href: anchor.getAttribute("href") || "",
-          text: anchor.textContent || "",
-          x: Math.max(10, rect.left - parentRect.left),
-          y: Math.max(0, rect.bottom - parentRect.top + 8),
-        });
-      }
-    } else {
-      setFloatingLink(null);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      openLinkModal();
-    }
-  };
-
-  const handleInsertImage = () => {
-    const url = prompt("Enter Image URL:", "https://");
-    if (url && url !== "https://") {
-      execCmd("insertImage", url);
-    }
-  };
-
-  const handleInsertTable = () => {
-    const tableHtml = `
-      <table>
-        <thead>
-          <tr>
-            <th>No.</th>
-            <th>Undergraduate Course</th>
-            <th>Stream</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td>BA Programme with Computer Applications</td>
-            <td>Arts and Computer Applications</td>
-          </tr>
-          <tr>
-            <td>2</td>
-            <td>BA Programme with Economics</td>
-            <td>Arts and Economics</td>
-          </tr>
-          <tr>
-            <td>3</td>
-            <td>BA Programme with Education</td>
-            <td>Arts and Education</td>
-          </tr>
-        </tbody>
-      </table><p><br></p>
-    `;
-    execCmd("insertHTML", tableHtml);
-  };
-
-  const handleAddTableRow = () => {
-    if (activeTab !== "visual") return;
-    const sel = window.getSelection();
-    if (!sel || !sel.anchorNode) {
-      handleInsertTable();
-      return;
-    }
     let node: Node | null = sel.anchorNode;
-    let table: HTMLTableElement | null = null;
-    let tr: HTMLTableRowElement | null = null;
+    let foundBlock: ActiveFormats["block"] = "";
+    let foundLink = false;
+    let foundTable = false;
 
     while (node && node !== editorRef.current) {
-      if (node.nodeName === "TR") tr = node as HTMLTableRowElement;
-      if (node.nodeName === "TABLE") {
-        table = node as HTMLTableElement;
-        break;
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = (node as HTMLElement).tagName.toLowerCase();
+        if (!foundBlock && ["h1", "h2", "h3", "h4", "h5", "h6", "p", "blockquote", "pre"].includes(tag)) {
+          foundBlock = tag as ActiveFormats["block"];
+        }
+        if (tag === "a") foundLink = true;
+        if (tag === "table") foundTable = true;
       }
       node = node.parentNode;
     }
 
-    if (table) {
-      const colCount = table.rows[0]?.cells.length || 3;
-      const targetIndex = tr ? tr.rowIndex + 1 : -1;
-      const newRow = table.insertRow(targetIndex);
-      for (let i = 0; i < colCount; i++) {
-        const cell = newRow.insertCell(i);
-        cell.innerHTML = i === 0 ? `${table.rows.length - 1}` : "Details";
+    setInsideTable(foundTable);
+    setActiveFormats({
+      block: foundBlock || "p",
+      bold: document.queryCommandState("bold"),
+      italic: document.queryCommandState("italic"),
+      underline: document.queryCommandState("underline"),
+      strikeThrough: document.queryCommandState("strikeThrough"),
+      alignLeft: document.queryCommandState("justifyLeft"),
+      alignCenter: document.queryCommandState("justifyCenter"),
+      alignRight: document.queryCommandState("justifyRight"),
+      alignJustify: document.queryCommandState("justifyFull"),
+      bulletList: document.queryCommandState("insertUnorderedList"),
+      orderedList: document.queryCommandState("insertOrderedList"),
+      link: foundLink,
+    });
+  }, []);
+
+  const execCmd = (command: string, val?: string) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false, val);
+    syncHtmlToParent();
+    updateActiveFormats();
+  };
+
+  const insertHtmlAtCursor = (html: string) => {
+    editorRef.current?.focus();
+    restoreSelection();
+    document.execCommand("insertHTML", false, html);
+    syncHtmlToParent();
+  };
+
+  const applyVerticalSpacing = (lineHeight: string, marginBottom: string) => {
+    editorRef.current?.focus();
+    const sel = window.getSelection();
+    if (sel && sel.anchorNode && editorRef.current?.contains(sel.anchorNode)) {
+      let node: Node | null = sel.anchorNode;
+      while (node && node !== editorRef.current) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          const el = node as HTMLElement;
+          if (["p", "li", "blockquote", "div", "h1", "h2", "h3", "h4"].includes(el.tagName.toLowerCase())) {
+            el.style.lineHeight = lineHeight;
+            el.style.marginBottom = marginBottom;
+            break;
+          }
+        }
+        node = node.parentNode;
       }
-      handleEditorInput();
+    } else if (editorRef.current) {
+      editorRef.current.querySelectorAll("p, li, blockquote").forEach((el) => {
+        (el as HTMLElement).style.lineHeight = lineHeight;
+        (el as HTMLElement).style.marginBottom = marginBottom;
+      });
+    }
+    setSpacingPopoverOpen(false);
+    syncHtmlToParent();
+  };
+
+  const handleOpenLinkModal = () => {
+    saveSelection();
+    const sel = window.getSelection();
+    let anchor: HTMLAnchorElement | null = null;
+    if (sel?.anchorNode) {
+      let n: Node | null = sel.anchorNode;
+      while (n && n !== editorRef.current) {
+        if (n.nodeType === Node.ELEMENT_NODE && (n as HTMLElement).tagName.toLowerCase() === "a") {
+          anchor = n as HTMLAnchorElement;
+          break;
+        }
+        n = n.parentNode;
+      }
+    }
+
+    if (anchor) {
+      editingAnchorRef.current = anchor;
+      setIsEditingLink(true);
+      setLinkUrl(anchor.getAttribute("href") || "");
+      setLinkText(anchor.textContent || "");
+      setLinkTargetBlank(anchor.getAttribute("target") === "_blank");
+      setLinkNofollow((anchor.getAttribute("rel") || "").includes("nofollow"));
     } else {
-      handleInsertTable();
+      editingAnchorRef.current = null;
+      setIsEditingLink(false);
+      setLinkUrl("https://");
+      setLinkText(sel?.toString() || "");
+      setLinkTargetBlank(true);
+      setLinkNofollow(false);
+    }
+    setLinkModalOpen(true);
+  };
+
+  const handleSaveLink = () => {
+    const trimmed = linkUrl.trim();
+    if (!trimmed) return;
+    const rel = linkNofollow ? "nofollow noopener noreferrer" : "noopener noreferrer";
+    const target = linkTargetBlank ? "_blank" : "_self";
+
+    const anchorEl = editingAnchorRef.current;
+    if (anchorEl) {
+      anchorEl.setAttribute("href", trimmed);
+      anchorEl.setAttribute("target", target);
+      anchorEl.setAttribute("rel", rel);
+      if (linkText.trim()) anchorEl.textContent = linkText.trim();
+      syncHtmlToParent();
+    } else {
+      const label = escapeHtmlAttr(linkText.trim() || trimmed);
+      const html = `<a href="${escapeHtmlAttr(trimmed)}" target="${target}" rel="${rel}">${label}</a>`;
+      insertHtmlAtCursor(html);
+    }
+    editingAnchorRef.current = null;
+    setIsEditingLink(false);
+    setLinkModalOpen(false);
+  };
+
+  const handleUploadImageForModal = async (file: File) => {
+    const err = validateImageFile(file);
+    if (err) {
+      setImageModalError(err);
+      return;
+    }
+    setImageModalError(null);
+    setImageUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.url) {
+        setImageModalError(data?.error || "Image upload failed.");
+      } else {
+        setImageUrl(data.url);
+      }
+    } catch {
+      setImageModalError("Network error while uploading image.");
+    } finally {
+      setImageUploading(false);
     }
   };
 
+  const handleSaveImage = () => {
+    const safe = sanitizeSafeUrl(imageUrl);
+    if (!safe) {
+      setImageModalError("Please enter a valid http(s) or /uploads/ image URL.");
+      return;
+    }
+    const imgEl = editingImgRef.current;
+    if (imgEl) {
+      imgEl.setAttribute("src", safe);
+      imgEl.setAttribute("alt", imageAlt.trim());
+      syncHtmlToParent();
+    } else {
+      const captionHtml = imageCaption.trim()
+        ? `<figcaption>${escapeHtmlAttr(imageCaption.trim())}</figcaption>`
+        : "";
+      const imgHtml = captionHtml
+        ? `<figure><img src="${escapeHtmlAttr(safe)}" alt="${escapeHtmlAttr(imageAlt.trim())}" />${captionHtml}</figure><p></p>`
+        : `<img src="${escapeHtmlAttr(safe)}" alt="${escapeHtmlAttr(imageAlt.trim())}" /><p></p>`;
+      insertHtmlAtCursor(imgHtml);
+    }
+    setImageModalOpen(false);
+    editingImgRef.current = null;
+    setIsEditingImg(false);
+    setImageUrl("");
+    setImageAlt("");
+    setImageCaption("");
+    setImageModalError(null);
+  };
+
+  const handleUploadVideoForModal = async (file: File) => {
+    const videoError = validateVideoFile(file);
+    if (videoError) {
+      setVideoModalError(videoError);
+      return;
+    }
+    setVideoModalError(null);
+    setVideoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.url) {
+        setVideoModalError(data?.error || "Video upload failed.");
+      } else {
+        setUploadedVideoUrl(data.url);
+      }
+    } catch {
+      setVideoModalError("Network error while uploading video.");
+    } finally {
+      setVideoUploading(false);
+    }
+  };
+
+  const handleInsertVideo = () => {
+    if (videoMode === "youtube") {
+      const embed = toYouTubeEmbedUrl(youtubeUrl);
+      if (!embed) {
+        setVideoModalError("Please enter a valid YouTube link or 11-character video ID.");
+        return;
+      }
+      const titleAttr = escapeHtmlAttr(youtubeTitle.trim() || "YouTube Video");
+      const html = `<div style="margin:1.25rem 0;"><iframe src="${escapeHtmlAttr(embed)}" title="${titleAttr}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div><p></p>`;
+      insertHtmlAtCursor(html);
+    } else {
+      const safe = sanitizeSafeUrl(uploadedVideoUrl);
+      if (!safe) {
+        setVideoModalError("Please upload a video or paste a valid video URL.");
+        return;
+      }
+      const mime = inferVideoMimeType(safe);
+      const altAttr = escapeHtmlAttr(uploadedVideoAlt.trim() || "Video");
+      const html = `<div style="margin:1.25rem 0;"><video controls preload="metadata" playsinline aria-label="${altAttr}" style="width:100%;border-radius:12px;"><source src="${escapeHtmlAttr(safe)}" type="${mime}" /></video></div><p></p>`;
+      insertHtmlAtCursor(html);
+    }
+    setVideoModalOpen(false);
+    setYoutubeUrl("");
+    setYoutubeTitle("");
+    setUploadedVideoUrl("");
+    setUploadedVideoAlt("");
+    setVideoModalError(null);
+  };
+
+  const handleInsertTable = () => {
+    const r = Math.max(1, Math.min(20, tableRows));
+    const c = Math.max(1, Math.min(12, tableCols));
+    let html = `<table>`;
+    if (tableHasHeader) {
+      html += `<thead><tr>`;
+      for (let j = 0; j < c; j++) {
+        html += `<th>Column ${j + 1}</th>`;
+      }
+      html += `</tr></thead>`;
+    }
+    html += `<tbody>`;
+    const bodyRows = tableHasHeader ? r - 1 : r;
+    for (let i = 0; i < Math.max(1, bodyRows); i++) {
+      html += `<tr>`;
+      for (let j = 0; j < c; j++) {
+        html += `<td>Cell ${i + 1}.${j + 1}</td>`;
+      }
+      html += `</tr>`;
+    }
+    html += `</tbody></table><p></p>`;
+    insertHtmlAtCursor(html);
+    setTableModalOpen(false);
+  };
+
+  const handleAddTableRow = () => {
+    const sel = window.getSelection();
+    if (!sel?.anchorNode) return;
+    let node: Node | null = sel.anchorNode;
+    let tbl: HTMLTableElement | null = null;
+    while (node && node !== editorRef.current) {
+      if (node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).tagName.toLowerCase() === "table") {
+        tbl = node as HTMLTableElement;
+        break;
+      }
+      node = node.parentNode;
+    }
+    if (!tbl) return;
+    const tbody = tbl.querySelector("tbody") || tbl;
+    const firstRow = tbl.querySelector("tr");
+    const cols = firstRow ? firstRow.children.length : 3;
+    const newRow = document.createElement("tr");
+    for (let i = 0; i < cols; i++) {
+      const td = document.createElement("td");
+      td.textContent = "Value";
+      newRow.appendChild(td);
+    }
+    tbody.appendChild(newRow);
+    syncHtmlToParent();
+  };
+
+  const btnCls = (active = false) =>
+    `p-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+      active
+        ? "bg-[#652a7c] text-white shadow-xs"
+        : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+    }`;
+
   return (
-    <div className="relative border border-slate-200 rounded-2xl bg-white shadow-xs focus-within:border-[#652a7c] focus-within:ring-2 focus-within:ring-[#652a7c]/10 transition-all">
-      {/* Editor Main Toolbar: Sticky at top-16 right below the AdminHeader (64px) */}
-      <div className="bg-slate-50/95 backdrop-blur-md px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 select-none sticky top-16 z-20 rounded-t-2xl shadow-xs">
-        {/* Formatting Actions */}
+    <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+      {/* Top Bar: View Mode Tabs + Toolbar */}
+      <div className="border-b border-slate-200 bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
-          {/* History */}
+          {/* Block / Headings */}
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("undo");
-            }}
-            className="p-1.5 rounded-lg text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70 transition-colors"
-            title="Undo (Ctrl+Z)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "p")}
+            className={btnCls(activeFormats.block === "p")}
+            title="Paragraph"
           >
-            <Undo2 className="w-4 h-4" />
+            <Pilcrow className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("redo");
-            }}
-            className="p-1.5 rounded-lg text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70 transition-colors"
-            title="Redo (Ctrl+Y)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "h1")}
+            className={btnCls(activeFormats.block === "h1")}
+            title="Heading 1"
           >
-            <Redo2 className="w-4 h-4" />
-          </button>
-
-          <span className="w-px h-4 bg-slate-300 mx-1" />
-
-          {/* Heading Formats: H1, H2, H3, H4, Paragraph */}
-          <button
-            type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading(activeFormats.block === "h1" ? "p" : "h1");
-            }}
-            className={`px-2 py-1 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1 cursor-pointer border ${
-              activeFormats.block === "h1"
-                ? "bg-[#652a7c] text-white border-[#652a7c] shadow-xs"
-                : "text-slate-800 hover:text-[#652a7c] hover:bg-purple-100/60 border-slate-200 hover:border-[#652a7c]/40"
-            }`}
-            title="Heading 1 (Main Title)"
-          >
-            <Heading1 className={`w-4 h-4 ${activeFormats.block === "h1" ? "text-white" : "text-[#652a7c]"}`} />
-            <span>H1</span>
+            <Heading1 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading(activeFormats.block === "h2" ? "p" : "h2");
-            }}
-            className={`px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border ${
-              activeFormats.block === "h2"
-                ? "bg-[#652a7c] text-white border-[#652a7c] shadow-xs"
-                : "text-slate-800 hover:text-[#652a7c] hover:bg-purple-100/60 border-slate-200 hover:border-[#652a7c]/40"
-            }`}
-            title="Heading 2 (Section Title)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "h2")}
+            className={btnCls(activeFormats.block === "h2")}
+            title="Heading 2"
           >
-            <Heading2 className={`w-4 h-4 ${activeFormats.block === "h2" ? "text-white" : "text-[#652a7c]"}`} />
-            <span>H2</span>
+            <Heading2 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading(activeFormats.block === "h3" ? "p" : "h3");
-            }}
-            className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer border ${
-              activeFormats.block === "h3"
-                ? "bg-[#652a7c] text-white border-[#652a7c] shadow-xs"
-                : "text-slate-800 hover:text-[#652a7c] hover:bg-purple-100/60 border-slate-200 hover:border-[#652a7c]/40"
-            }`}
-            title="Heading 3 (Sub-section)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "h3")}
+            className={btnCls(activeFormats.block === "h3")}
+            title="Heading 3"
           >
-            <Heading3 className={`w-4 h-4 ${activeFormats.block === "h3" ? "text-white" : "text-[#652a7c]"}`} />
-            <span>H3</span>
+            <Heading3 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading(activeFormats.block === "h4" ? "p" : "h4");
-            }}
-            className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer border ${
-              activeFormats.block === "h4"
-                ? "bg-[#652a7c] text-white border-[#652a7c] shadow-xs"
-                : "text-slate-800 hover:text-[#652a7c] hover:bg-purple-100/60 border-slate-200 hover:border-[#652a7c]/40"
-            }`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "h4")}
+            className={btnCls(activeFormats.block === "h4")}
             title="Heading 4"
           >
-            <Heading4 className={`w-4 h-4 ${activeFormats.block === "h4" ? "text-white" : "text-[#652a7c]"}`} />
-            <span>H4</span>
+            <Heading4 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading(activeFormats.block === "h5" ? "p" : "h5");
-            }}
-            className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
-              activeFormats.block === "h5"
-                ? "bg-[#652a7c] text-white border-[#652a7c] shadow-xs font-bold"
-                : "text-slate-800 hover:text-[#652a7c] hover:bg-purple-100/60 border-slate-200 hover:border-[#652a7c]/40"
-            }`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "h5")}
+            className={btnCls(activeFormats.block === "h5")}
             title="Heading 5"
           >
-            <span>H5</span>
+            <Heading5 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading(activeFormats.block === "h6" ? "p" : "h6");
-            }}
-            className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
-              activeFormats.block === "h6"
-                ? "bg-[#652a7c] text-white border-[#652a7c] shadow-xs font-bold"
-                : "text-slate-800 hover:text-[#652a7c] hover:bg-purple-100/60 border-slate-200 hover:border-[#652a7c]/40"
-            }`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "h6")}
+            className={btnCls(activeFormats.block === "h6")}
             title="Heading 6"
           >
-            <span>H6</span>
-          </button>
-          <button
-            type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading("p");
-            }}
-            className={`px-2 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer border ${
-              activeFormats.block === "p"
-                ? "bg-[#652a7c] text-white border-[#652a7c] shadow-xs font-bold"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70 border-transparent"
-            }`}
-            title="Normal Paragraph"
-          >
-            Normal (P)
+            <Heading6 className="w-3.5 h-3.5" />
           </button>
 
           <span className="w-px h-4 bg-slate-300 mx-1" />
 
-          {/* Inline Text Styles */}
+          {/* Text Formatting */}
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("bold");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.bold
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
-            title="Bold (Ctrl+B)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("bold")}
+            className={btnCls(activeFormats.bold)}
+            title="Bold"
           >
-            <Bold className="w-4 h-4" />
+            <Bold className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("italic");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.italic
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
-            title="Italic (Ctrl+I)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("italic")}
+            className={btnCls(activeFormats.italic)}
+            title="Italic"
           >
-            <Italic className="w-4 h-4" />
+            <Italic className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("underline");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.underline
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
-            title="Underline (Ctrl+U)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("underline")}
+            className={btnCls(activeFormats.underline)}
+            title="Underline"
           >
-            <UnderlineIcon className="w-4 h-4" />
+            <UnderlineIcon className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("strikeThrough");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.strikeThrough
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("strikeThrough")}
+            className={btnCls(activeFormats.strikeThrough)}
             title="Strikethrough"
           >
-            <Strikethrough className="w-4 h-4" />
+            <Strikethrough className="w-3.5 h-3.5" />
           </button>
+
+          {/* Text Color Picker */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setSpacingPopoverOpen(false);
+                setColorPopoverOpen(!colorPopoverOpen);
+              }}
+              className={btnCls(colorPopoverOpen)}
+              title="Text Color"
+            >
+              <Palette className="w-3.5 h-3.5" />
+            </button>
+            {colorPopoverOpen && (
+              <div className="absolute left-0 top-full mt-1.5 z-40 bg-white rounded-xl border border-slate-200 shadow-lg p-2.5 flex items-center gap-1.5">
+                {COLOR_PRESETS.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      execCmd("foreColor", hex);
+                      setColorPopoverOpen(false);
+                    }}
+                    className="w-5 h-5 rounded-full border border-slate-200 hover:scale-110 transition-transform cursor-pointer"
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <span className="w-px h-4 bg-slate-300 mx-1" />
+
+          {/* Lists & Spacing */}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("insertUnorderedList")}
+            className={btnCls(activeFormats.bulletList)}
+            title="Bullet List"
+          >
+            <List className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("insertOrderedList")}
+            className={btnCls(activeFormats.orderedList)}
+            title="Numbered List"
+          >
+            <ListOrdered className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Vertical Spacing */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setColorPopoverOpen(false);
+                setSpacingPopoverOpen(!spacingPopoverOpen);
+              }}
+              className={btnCls(spacingPopoverOpen)}
+              title="Vertical Spacing"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+            </button>
+            {spacingPopoverOpen && (
+              <div className="absolute left-0 top-full mt-1.5 z-40 w-44 bg-white rounded-xl border border-slate-200 shadow-lg p-1.5 space-y-0.5">
+                <div className="px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
+                  Paragraph Spacing
+                </div>
+                {SPACING_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyVerticalSpacing(opt.lineHeight, opt.marginBottom)}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-700 hover:bg-purple-50 hover:text-[#652a7c] font-medium cursor-pointer"
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           <span className="w-px h-4 bg-slate-300 mx-1" />
 
           {/* Alignment */}
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("justifyLeft");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.alignLeft
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("justifyLeft")}
+            className={btnCls(activeFormats.alignLeft)}
             title="Align Left"
           >
-            <AlignLeft className="w-4 h-4" />
+            <AlignLeft className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("justifyCenter");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.alignCenter
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("justifyCenter")}
+            className={btnCls(activeFormats.alignCenter)}
             title="Align Center"
           >
-            <AlignCenter className="w-4 h-4" />
+            <AlignCenter className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("justifyRight");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.alignRight
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("justifyRight")}
+            className={btnCls(activeFormats.alignRight)}
             title="Align Right"
           >
-            <AlignRight className="w-4 h-4" />
+            <AlignRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("justifyFull")}
+            className={btnCls(activeFormats.alignJustify)}
+            title="Justify"
+          >
+            <AlignJustify className="w-3.5 h-3.5" />
           </button>
 
           <span className="w-px h-4 bg-slate-300 mx-1" />
 
-          {/* Lists & Quotes */}
+          {/* Quote, Code, HR */}
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("insertUnorderedList");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.bulletList
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
-            title="Bullet List"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "blockquote")}
+            className={btnCls(activeFormats.block === "blockquote")}
+            title="Blockquote"
           >
-            <List className="w-4 h-4" />
+            <Quote className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("insertOrderedList");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.orderedList
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
-            title="Numbered List"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("formatBlock", "pre")}
+            className={btnCls(activeFormats.block === "pre")}
+            title="Code Block"
           >
-            <ListOrdered className="w-4 h-4" />
+            <Code className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              formatHeading(activeFormats.block === "blockquote" ? "p" : "blockquote");
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.block === "blockquote"
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
-            title="Quote Block"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("insertHorizontalRule")}
+            className={btnCls()}
+            title="Divider Line"
           >
-            <Quote className="w-4 h-4" />
+            <Minus className="w-3.5 h-3.5" />
           </button>
 
           <span className="w-px h-4 bg-slate-300 mx-1" />
 
-          {/* Media, Tables & Links */}
+          {/* Links, Images, Videos, Tables */}
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              openLinkModal();
-            }}
-            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-              activeFormats.link
-                ? "bg-[#652a7c] text-white shadow-xs"
-                : "text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70"
-            }`}
-            title="Insert / Edit Link (Ctrl+K or Cmd+K)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleOpenLinkModal}
+            className={btnCls(activeFormats.link)}
+            title="Insert / Edit Link (DoFollow/NoFollow)"
           >
-            <LinkIcon className="w-4 h-4" />
+            <LinkIcon className="w-3.5 h-3.5" />
           </button>
+          {activeFormats.link && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => execCmd("unlink")}
+              className={btnCls()}
+              title="Remove Link"
+            >
+              <Unlink className="w-3.5 h-3.5 text-rose-600" />
+            </button>
+          )}
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              handleInsertImage();
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              saveSelection();
+              editingImgRef.current = null;
+              setIsEditingImg(false);
+              setImageUrl("");
+              setImageAlt("");
+              setImageCaption("");
+              setImageModalError(null);
+              setImageModalOpen(true);
             }}
-            className="p-1.5 rounded-lg text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70 transition-colors"
+            className={btnCls()}
             title="Insert Image"
           >
-            <ImageIcon className="w-4 h-4" />
+            <ImageIcon className="w-3.5 h-3.5" />
           </button>
-          {/* Table Insertion & Row Management */}
-          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden shadow-2xs">
-            <button
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                handleInsertTable();
-              }}
-              className="p-1.5 text-slate-700 hover:text-[#652a7c] hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
-              title="Insert Table (3 Columns)"
-            >
-              <TableIcon className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                handleAddTableRow();
-              }}
-              className="px-1.5 py-1 text-[11px] font-bold text-slate-600 hover:text-[#652a7c] hover:bg-slate-100 border-l border-slate-200 transition-colors cursor-pointer"
-              title="Add New Row to Current Table"
-            >
-              +Row
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                sanitizeEditorTables(editorRef.current);
-                handleEditorInput();
-              }}
-              className="px-2 py-1 text-[10px] font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border-l border-purple-200 transition-colors cursor-pointer"
-              title="Fix and Auto-Format Table Column Widths & Numbers"
-            >
-              Fix Table
-            </button>
-          </div>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("insertHorizontalRule");
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              saveSelection();
+              setVideoModalError(null);
+              setVideoModalOpen(true);
             }}
-            className="p-1.5 rounded-lg text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70 transition-colors"
-            title="Horizontal Divider"
+            className={btnCls()}
+            title="Insert YouTube or Video"
           >
-            <Minus className="w-4 h-4" />
+            <VideoIcon className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              execCmd("removeFormat");
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              saveSelection();
+              setTableModalOpen(true);
             }}
-            className="p-1.5 rounded-lg text-slate-700 hover:text-[#652a7c] hover:bg-slate-200/70 transition-colors"
+            className={btnCls(insideTable)}
+            title="Insert Table"
+          >
+            <TableIcon className="w-3.5 h-3.5" />
+          </button>
+          {insideTable && (
+            <>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleAddTableRow}
+                className="px-2 py-1 rounded-lg bg-purple-50 text-[#652a7c] hover:bg-purple-100 text-[11px] font-bold cursor-pointer"
+                title="Add Row to Table"
+              >
+                +Row
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  sanitizeEditorTables(editorRef.current);
+                  syncHtmlToParent();
+                }}
+                className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer"
+                title="Fix Table Widths"
+              >
+                Fix Table
+              </button>
+            </>
+          )}
+
+          <span className="w-px h-4 bg-slate-300 mx-1" />
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("removeFormat")}
+            className={btnCls()}
             title="Clear Formatting"
           >
-            <RemoveFormatting className="w-4 h-4" />
+            <RemoveFormatting className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("undo")}
+            className={btnCls()}
+            title="Undo"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => execCmd("redo")}
+            className={btnCls()}
+            title="Redo"
+          >
+            <Redo2 className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* View Mode Tabs: Visual (Default), HTML Code, Preview */}
-        <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-xl text-xs font-semibold">
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setActiveTab("visual")}
-            className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "visual"
-                ? "bg-white text-[#652a7c] shadow-xs font-bold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Visual</span>
-          </button>
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setActiveTab("code")}
-            className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "code"
-                ? "bg-white text-[#652a7c] shadow-xs font-bold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Code className="w-3.5 h-3.5" />
-            <span>HTML Code</span>
-          </button>
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setActiveTab("preview")}
-            className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "preview"
-                ? "bg-white text-[#652a7c] shadow-xs font-bold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Preview</span>
-          </button>
+        {/* Mode Switcher */}
+        <div className="flex items-center bg-white border border-slate-200 rounded-xl p-0.5 shrink-0">
+          {[
+            { id: "visual", label: "Visual", icon: FileText },
+            { id: "preview", label: "Preview", icon: Eye },
+            { id: "split", label: "Split", icon: Columns2 },
+            { id: "code", label: "HTML", icon: Code },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                  active ? "bg-[#652a7c] text-white" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="w-3 h-3" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Editor Body */}
-      <div className="relative min-h-[420px]">
-        {/* Floating Link Action Pill when clicking any link in visual editor */}
-        {floatingLink && activeTab === "visual" && (
-          <div
-            style={{ left: `${floatingLink.x}px`, top: `${floatingLink.y}px` }}
-            className="absolute z-30 bg-slate-900 text-white rounded-xl shadow-xl px-3 py-1.5 flex items-center gap-2 text-xs border border-slate-700 animate-in fade-in zoom-in-95 duration-150 select-none"
-          >
-            <LinkIcon className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-            <a
-              href={floatingLink.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-purple-300 hover:text-purple-200 underline truncate max-w-[200px]"
-              title={floatingLink.href}
-            >
-              {floatingLink.href}
-            </a>
-            <span className="w-px h-3.5 bg-slate-700" />
-            <button
-              type="button"
-              onClick={() => openLinkModal(floatingLink.anchor)}
-              className="px-2 py-0.5 rounded bg-purple-700 hover:bg-purple-600 text-white font-medium text-[11px] flex items-center gap-1 cursor-pointer"
-              title="Change Link Destination URL"
-            >
-              <Edit2 className="w-3 h-3" />
-              <span>Change URL</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleRemoveLink}
-              className="px-2 py-0.5 rounded bg-rose-700 hover:bg-rose-600 text-white font-medium text-[11px] flex items-center gap-1 cursor-pointer"
-              title="Remove Link (Unlink)"
-            >
-              <Unlink className="w-3 h-3" />
-              <span>Unlink</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFloatingLink(null)}
-              className="text-slate-400 hover:text-white p-0.5 cursor-pointer"
-              title="Close"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+      {/* Main Editor Body */}
+      <div
+        className={
+          activeTab === "split"
+            ? "grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
+            : ""
+        }
+      >
+        {(activeTab === "visual" || activeTab === "split") && (
+          <div className="relative bg-white">
+            <div
+              ref={editorRef}
+              contentEditable
+              suppressContentEditableWarning
+              data-placeholder={placeholder}
+              onInput={syncHtmlToParent}
+              onKeyUp={updateActiveFormats}
+              onMouseUp={updateActiveFormats}
+              onBlur={saveSelection}
+              onClick={(e) => {
+                const target = e.target as HTMLElement;
+                if (target.tagName.toLowerCase() === "img") {
+                  const img = target as HTMLImageElement;
+                  editingImgRef.current = img;
+                  setIsEditingImg(true);
+                  setImageUrl(img.getAttribute("src") || "");
+                  setImageAlt(img.getAttribute("alt") || "");
+                  setImageCaption("");
+                  setImageModalError(null);
+                  setImageModalOpen(true);
+                }
+              }}
+              onPaste={(e) => {
+                const html = e.clipboardData.getData("text/html");
+                if (html) {
+                  e.preventDefault();
+                  const cleaned = cleanPastedHtml(html);
+                  document.execCommand("insertHTML", false, cleaned);
+                  sanitizeEditorTables(editorRef.current);
+                  syncHtmlToParent();
+                }
+              }}
+              className={`prose prose-slate max-w-none p-5 ${minHeightClass} outline-none text-sm text-slate-800 [&_table]:w-full [&_table]:border-collapse [&_th]:bg-slate-100 [&_th]:p-2 [&_th]:border [&_th]:border-slate-300 [&_td]:p-2 [&_td]:border [&_td]:border-slate-300 [&_img]:max-w-full [&_img]:rounded-xl [&_img]:cursor-pointer [&_a]:text-[#652a7c] [&_a]:underline [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-xl empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400`}
+            />
           </div>
         )}
 
-        {/* 1. VISUAL WYSIWYG MODE (Default) */}
-        <div
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
-          onInput={() => {
-            handleEditorInput();
-            updateActiveFormats();
-          }}
-          onPaste={(e) => {
-            handlePaste(e);
-            setTimeout(updateActiveFormats, 15);
-          }}
-          onClick={(e) => {
-            handleEditorClick(e);
-            updateActiveFormats();
-          }}
-          onKeyUp={updateActiveFormats}
-          onMouseUp={updateActiveFormats}
-          onKeyDown={handleKeyDown}
-          style={{ caretColor: "#0f172a", colorScheme: "light" }}
-          className={`editor-content p-6 sm:p-8 min-h-[420px] outline-none text-slate-900 leading-relaxed text-sm sm:text-base focus:outline-none bg-white overflow-x-auto caret-slate-900 [color-scheme:light] ${
-            activeTab === "visual" ? "block" : "hidden"
-          }`}
-          data-placeholder={placeholder}
-        />
+        {(activeTab === "preview" || activeTab === "split") && (
+          <div className={`p-5 bg-slate-50/40 overflow-y-auto ${minHeightClass}`}>
+            {activeTab === "split" && (
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+                Sanitized Public Preview
+              </div>
+            )}
+            <div
+              className="prose prose-slate max-w-none prose-headings:text-slate-900 prose-a:text-[#652a7c] [&_table]:w-full [&_table]:border-collapse [&_th]:bg-slate-100 [&_th]:p-2 [&_th]:border [&_th]:border-slate-300 [&_td]:p-2 [&_td]:border [&_td]:border-slate-300 [&_img]:rounded-xl [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-xl [&_video]:w-full [&_video]:rounded-xl"
+              dangerouslySetInnerHTML={{
+                __html: sanitizePublicHtml(
+                  value || `<p class="text-slate-400 italic">Nothing to preview yet.</p>`
+                ),
+              }}
+            />
+          </div>
+        )}
 
-        {/* 2. HTML SOURCE CODE MODE */}
         {activeTab === "code" && (
           <textarea
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Edit raw HTML code..."
-            rows={16}
-            spellCheck={false}
-            style={{ caretColor: "#0f172a", colorScheme: "light" }}
-            className="w-full p-6 outline-none text-xs sm:text-sm text-slate-900 leading-relaxed font-mono resize-y bg-slate-50/50 min-h-[420px] caret-slate-900 [color-scheme:light]"
+            placeholder="<p>Write clean HTML here...</p>"
+            className={`w-full ${minHeightClass} p-4 bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed outline-none resize-y`}
           />
         )}
-
-        {/* 3. FINAL USER PREVIEW MODE */}
-        {activeTab === "preview" && (
-          <div className="prose-content p-6 sm:p-8 min-h-[420px] text-sm sm:text-base leading-relaxed bg-white overflow-x-auto">
-            {value ? (
-              <div dangerouslySetInnerHTML={{ __html: value }} />
-            ) : (
-              <p className="text-slate-400 italic">No content to preview.</p>
-            )}
-          </div>
-        )}
       </div>
 
-      {/* Visual Mode Tip Helper */}
-      <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 rounded-b-2xl">
+      {/* Footer Info */}
+      <div className="px-4 py-2 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-[11px] text-slate-500">
         <span>
-          {activeTab === "visual" &&
-            "✏️ Visual Editor: Select text or click any link to edit its URL. Press Ctrl+K or Cmd+K to link."}
-          {activeTab === "code" && "💻 HTML Code Mode: View or edit underlying HTML tags directly."}
-          {activeTab === "preview" && "👁️ Preview Mode: Exact replica of how readers will see this post."}
+          Supports Word/Docs paste cleanup, DoFollow/NoFollow links, videos, and click-to-edit
+          images.
         </span>
-        <span className="font-mono text-slate-400">
-          {value ? value.replace(/<[^>]*>/g, "").trim().split(/\s+/).filter(Boolean).length : 0} words
+        <span className="font-mono">
+          {(value || "").replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length} words
         </span>
       </div>
 
-      {/* Link Insert / Edit Modal Dialog */}
-      {isLinkModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4 animate-in fade-in">
+      {/* Link Modal */}
+      {linkModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
+          onClick={() => setLinkModalOpen(false)}
+        >
           <div
-            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md p-6 space-y-5 text-left"
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#652a7c] flex items-center justify-center">
-                  <LinkIcon className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    {editingAnchor ? "Change Link URL" : "Insert Hyperlink"}
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    {editingAnchor
-                      ? "Change the destination address or display text of this link"
-                      : "Attach a destination URL to content or text"}
-                  </p>
-                </div>
-              </div>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <LinkIcon className="w-4 h-4 text-[#652a7c]" />
+                {isEditingLink ? "Edit Link" : "Insert Hyperlink"}
+              </h3>
               <button
                 type="button"
-                onClick={() => {
-                  setIsLinkModalOpen(false);
-                  setEditingAnchor(null);
-                }}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                onClick={() => setLinkModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Destination URL *
-                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Destination URL *</label>
                 <input
                   type="text"
-                  required
-                  autoFocus
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleSaveLink();
-                    }
-                  }}
-                  placeholder="https://example.com or /student-zone"
-                  style={{ caretColor: "#0f172a", colorScheme: "light" }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#652a7c] focus:ring-2 focus:ring-[#652a7c]/10 text-xs sm:text-sm text-slate-900 outline-none font-medium caret-slate-900 [color-scheme:light]"
+                  placeholder="https://dusoladmission.edukyu.com/..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono outline-none focus:border-[#652a7c]"
                 />
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  Tip: Supports full URLs (https://...), relative paths (/blogs/...), or mailto: links.
-                </span>
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Display Text (Optional)
-                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Anchor Text</label>
                 <input
                   type="text"
                   value={linkText}
                   onChange={(e) => setLinkText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleSaveLink();
-                    }
-                  }}
-                  placeholder="Text shown to readers"
-                  style={{ caretColor: "#0f172a", colorScheme: "light" }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#652a7c] focus:ring-2 focus:ring-[#652a7c]/10 text-xs sm:text-sm text-slate-900 outline-none caret-slate-900 [color-scheme:light]"
+                  placeholder="Click here for DU SOL details"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#652a7c]"
                 />
               </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="link-new-tab"
-                  checked={linkOpenInNewTab}
-                  onChange={(e) => setLinkOpenInNewTab(e.target.checked)}
-                  className="rounded border-slate-300 text-[#652a7c] focus:ring-[#652a7c] cursor-pointer"
-                />
-                <label
-                  htmlFor="link-new-tab"
-                  className="text-xs font-medium text-slate-700 cursor-pointer select-none"
-                >
-                  Open link in a new tab (target="_blank")
+              <div className="flex flex-col gap-2 pt-1">
+                <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={linkTargetBlank}
+                    onChange={(e) => setLinkTargetBlank(e.target.checked)}
+                    className="rounded text-[#652a7c]"
+                  />
+                  <span>Open in new tab (`target=&quot;_blank&quot;`)</span>
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={linkNofollow}
+                    onChange={(e) => setLinkNofollow(e.target.checked)}
+                    className="rounded text-[#652a7c]"
+                  />
+                  <span>Mark as `rel=&quot;nofollow&quot;` (unchecked = DoFollow)</span>
                 </label>
               </div>
+            </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                {editingAnchor ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleRemoveLink();
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold text-xs transition-colors cursor-pointer"
-                  >
-                    <Unlink className="w-3.5 h-3.5" />
-                    <span>Remove Link</span>
-                  </button>
-                ) : <span />}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setLinkModalOpen(false)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveLink}
+                className="px-4 py-2 rounded-xl bg-[#652a7c] hover:bg-[#522166] text-white text-xs font-bold cursor-pointer"
+              >
+                {isEditingLink ? "Update Link" : "Insert Link"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setIsLinkModalOpen(false);
-                      setEditingAnchor(null);
+      {/* Image Modal */}
+      {imageModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
+          onClick={() => setImageModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                {isEditingImg ? <Edit2 className="w-4 h-4 text-[#652a7c]" /> : <ImageIcon className="w-4 h-4 text-[#652a7c]" />}
+                {isEditingImg ? "Edit Image Attributes" : "Insert Image"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setImageModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {imageModalError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {imageModalError}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-[#652a7c]/40 bg-purple-50/50 text-[#652a7c] text-xs font-bold cursor-pointer hover:bg-purple-50">
+                  <UploadCloud className="w-3.5 h-3.5" />
+                  <span>{imageUploading ? "Uploading..." : "Upload New"}</span>
+                  <input
+                    type="file"
+                    accept={ALLOWED_IMAGE_ACCEPT}
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleUploadImageForModal(f);
                     }}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleSaveLink();
-                    }}
-                    className="px-5 py-2 rounded-xl bg-[#652a7c] hover:bg-purple-900 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
-                  >
-                    {editingAnchor ? "Update URL" : "Insert Link"}
-                  </button>
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setMediaLibraryOpen(true)}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer"
+                >
+                  <FolderOpen className="w-3.5 h-3.5 text-[#652a7c]" />
+                  <span>Media Library</span>
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Image URL</label>
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="/uploads/... or https://..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono outline-none focus:border-[#652a7c]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Alt Text (SEO & Accessibility)
+                </label>
+                <input
+                  type="text"
+                  value={imageAlt}
+                  onChange={(e) => setImageAlt(e.target.value)}
+                  placeholder="Descriptive alt text for DU SOL image"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#652a7c]"
+                />
+              </div>
+
+              {!isEditingImg && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Caption (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={imageCaption}
+                    onChange={(e) => setImageCaption(e.target.value)}
+                    placeholder="Optional caption displayed below image"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#652a7c]"
+                  />
                 </div>
+              )}
+            </div>
+
+            <div className="flex justify-between items-center pt-2">
+              {isEditingImg ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    editingImgRef.current?.remove();
+                    syncHtmlToParent();
+                    setImageModalOpen(false);
+                    editingImgRef.current = null;
+                    setIsEditingImg(false);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold cursor-pointer"
+                >
+                  Delete Image
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setImageModalOpen(false)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveImage}
+                  className="px-4 py-2 rounded-xl bg-[#652a7c] hover:bg-[#522166] text-white text-xs font-bold cursor-pointer"
+                >
+                  {isEditingImg ? "Save Changes" : "Insert Image"}
+                </button>
               </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* Video Modal */}
+      {videoModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
+          onClick={() => setVideoModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <VideoIcon className="w-4 h-4 text-[#652a7c]" />
+                Insert Video
+              </h3>
+              <button
+                type="button"
+                onClick={() => setVideoModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoMode("youtube");
+                  setVideoModalError(null);
+                }}
+                className={`py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                  videoMode === "youtube" ? "bg-white text-rose-600 shadow-xs" : "text-slate-600"
+                }`}
+              >
+                <PlayCircle className="w-3.5 h-3.5" />
+                YouTube Embed
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoMode("upload");
+                  setVideoModalError(null);
+                }}
+                className={`py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                  videoMode === "upload" ? "bg-white text-[#652a7c] shadow-xs" : "text-slate-600"
+                }`}
+              >
+                <UploadCloud className="w-3.5 h-3.5" />
+                Upload / Direct MP4
+              </button>
+            </div>
+
+            {videoModalError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {videoModalError}
+              </div>
+            )}
+
+            {videoMode === "youtube" ? (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    YouTube URL or Video ID *
+                  </label>
+                  <input
+                    type="text"
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono outline-none focus:border-[#652a7c]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Video Title (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={youtubeTitle}
+                    onChange={(e) => setYoutubeTitle(e.target.value)}
+                    placeholder="DU SOL Admission Process Video"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#652a7c]"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <label className="flex items-center justify-center gap-2 p-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-[#652a7c] cursor-pointer text-xs font-bold text-slate-700">
+                  <UploadCloud className="w-4 h-4 text-[#652a7c]" />
+                  <span>{videoUploading ? "Uploading video..." : "Upload MP4 / WebM / MOV (max 4MB)"}</span>
+                  <input
+                    type="file"
+                    accept={ALLOWED_VIDEO_ACCEPT}
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleUploadVideoForModal(f);
+                    }}
+                  />
+                </label>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Or Direct Video URL
+                  </label>
+                  <input
+                    type="text"
+                    value={uploadedVideoUrl}
+                    onChange={(e) => setUploadedVideoUrl(e.target.value)}
+                    placeholder="/uploads/video.mp4"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono outline-none focus:border-[#652a7c]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Video Description / Alt Text
+                  </label>
+                  <input
+                    type="text"
+                    value={uploadedVideoAlt}
+                    onChange={(e) => setUploadedVideoAlt(e.target.value)}
+                    placeholder="Walkthrough of DU SOL student dashboard"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#652a7c]"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setVideoModalOpen(false)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleInsertVideo}
+                className="px-4 py-2 rounded-xl bg-[#652a7c] hover:bg-[#522166] text-white text-xs font-bold cursor-pointer"
+              >
+                Insert Video
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Table Modal */}
+      {tableModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
+          onClick={() => setTableModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <TableIcon className="w-4 h-4 text-[#652a7c]" />
+                Insert Data Table
+              </h3>
+              <button
+                type="button"
+                onClick={() => setTableModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Rows</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={tableRows}
+                  onChange={(e) => setTableRows(Number(e.target.value) || 2)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#652a7c]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Columns</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={tableCols}
+                  onChange={(e) => setTableCols(Number(e.target.value) || 2)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#652a7c]"
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={tableHasHeader}
+                onChange={(e) => setTableHasHeader(e.target.checked)}
+                className="rounded text-[#652a7c]"
+              />
+              <span>Include Header Row (`&lt;thead&gt;`)</span>
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setTableModalOpen(false)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleInsertTable}
+                className="px-4 py-2 rounded-xl bg-[#652a7c] hover:bg-[#522166] text-white text-xs font-bold cursor-pointer"
+              >
+                Insert Table
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <MediaLibraryModal
+        open={mediaLibraryOpen}
+        onClose={() => setMediaLibraryOpen(false)}
+        onSelect={(url) => {
+          setImageUrl(url);
+          setImageModalError(null);
+        }}
+        title="Select Image for Editor"
+      />
     </div>
   );
 }

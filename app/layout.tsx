@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/navbar/Navbar";
+import { getSiteUrl } from "@/lib/url-mappings";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,6 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "School of Open Learning (DU SOL) | University of Delhi",
   description:
     "Official portal for DU SOL undergraduate, postgraduate, and MBA programs, admission notifications, study material, admit cards, and student services.",

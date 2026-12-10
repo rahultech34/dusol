@@ -30,7 +30,10 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, id: result.id, slug: result.slug });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to save student zone item" }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to save student zone item" },
+      { status: 500 }
+    );
   }
 }

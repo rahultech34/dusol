@@ -1,9 +1,8 @@
 import React from "react";
+import { notFound } from "next/navigation";
 import { AdminLayoutWrapper } from "@/components/admin/AdminLayoutWrapper";
 import { BlogForm } from "@/components/admin/BlogForm";
-import { getCurrentAdmin } from "@/lib/auth";
 import { getBlogById } from "@/lib/firestore-cms";
-import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +11,6 @@ export default async function EditBlogPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
-
   const { id } = await params;
   const blog = await getBlogById(id);
 
@@ -24,12 +20,10 @@ export default async function EditBlogPage({
 
   return (
     <AdminLayoutWrapper
-      title={`Edit: ${blog.title}`}
-      subtitle={`Last updated on ${new Date(blog.updatedAt).toLocaleString()}`}
-      adminEmail={admin.email}
-      adminName={admin.name}
+      title="Edit Article"
+      subtitle={`Editing: ${blog.title}`}
     >
-      <BlogForm initialData={blog} isEdit={true} />
+      <BlogForm initialData={blog} isEditing mode="blog" />
     </AdminLayoutWrapper>
   );
 }

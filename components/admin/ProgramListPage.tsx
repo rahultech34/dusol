@@ -6,7 +6,6 @@ import {
   PlusCircle,
   Search,
   Filter,
-  Eye,
   Edit2,
   Trash2,
   AlertCircle,
@@ -19,6 +18,7 @@ import { AdminLayoutWrapper } from "@/components/admin/AdminLayoutWrapper";
 import { Program } from "@/lib/types";
 import { ImportExportButtons } from "./import-export/ImportExportButtons";
 import { notifyNavUpdated } from "@/components/navbar/useNavData";
+import { getCanonicalProgramPath } from "@/lib/url-mappings";
 
 interface ProgramListPageProps {
   type: "ug" | "pg" | "mba";
@@ -52,8 +52,6 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
       : type === "pg"
       ? "/admin/pg-programs"
       : "/admin/mba-specializations";
-  const publicBaseUrl =
-    type === "ug" ? "/ug-programs" : type === "pg" ? "/pg-programs" : "/courses";
 
   const fetchPrograms = async () => {
     try {
@@ -71,7 +69,19 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
   };
 
   useEffect(() => {
-    fetchPrograms();
+    let active = true;
+    fetch(`/api/admin/programs?type=${type}`)
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (active && ok) setPrograms(data.programs || []);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [type]);
 
   const handleDelete = async (id: string) => {
@@ -85,7 +95,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
       } else {
         setFeedback({ type: "error", text: "Failed to delete program." });
       }
-    } catch (e) {
+    } catch {
       setFeedback({ type: "error", text: "Network error while deleting." });
     } finally {
       setDeleting(false);
@@ -111,7 +121,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
         });
         setTimeout(() => setFeedback(null), 3000);
       }
-    } catch (e) {
+    } catch {
       setFeedback({ type: "error", text: "Failed to update status." });
     }
   };
@@ -285,7 +295,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
                           {prog.name}
                         </Link>
                         <span className="text-[11px] text-slate-400 font-mono truncate block mt-0.5">
-                          {publicBaseUrl}/{prog.slug}
+                          {getCanonicalProgramPath(prog)}
                         </span>
                       </td>
 
@@ -323,7 +333,7 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
                       <td className="px-5 py-4 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
-                            href={`${publicBaseUrl}/${prog.slug}`}
+                            href={getCanonicalProgramPath(prog)}
                             target="_blank"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors"
                             title="Preview Public Page"

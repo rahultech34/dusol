@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getAdminFromRequest } from "@/lib/auth";
 import { getDb } from "@/lib/firebase-admin";
-import path from "path";
-import fs from "fs/promises";
-import crypto from "crypto";
+import { saveMediaFile, sanitizeUploadFilename, inferMimeType } from "@/lib/media-storage";
+import { validateVideoFile } from "@/lib/blog-media";
+
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/svg+xml",
+  "image/avif",
+];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_PDF_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: NextRequest) {
-  const admin = await getCurrentAdmin();
+  const admin = await getAdminFromRequest(request);
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -19,54 +30,74 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    // Validate mime type
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
-    if (!allowedTypes.includes(file.type)) {
+    const rawMime = file.type || inferMimeType(file.name);
+    const isImage = ALLOWED_IMAGE_TYPES.includes(rawMime) || rawMime.startsWith("image/");
+    const isPdf = rawMime === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    const isVideo =
+      rawMime.startsWith("video/") || /\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(file.name);
+
+    if (!isImage && !isPdf && !isVideo) {
       return NextResponse.json(
-        { error: "Invalid file type. Only JPEG, PNG, WebP, GIF, and SVG images are allowed." },
+        { error: "Unsupported file type. Upload images, PDFs, or MP4/WebM/OGG/MOV videos." },
         { status: 400 }
       );
     }
 
-    // Validate size (max 5MB)
-    const MAX_SIZE = 5 * 1024 * 1024;
-    if (file.size > MAX_SIZE) {
+    if (isImage && file.size > MAX_IMAGE_SIZE) {
       return NextResponse.json(
-        { error: "File exceeds 5MB size limit. Please upload a smaller image." },
+        { error: "Image file size exceeds 5MB limit." },
         { status: 400 }
       );
+    }
+
+    if (isPdf && file.size > MAX_PDF_SIZE) {
+      return NextResponse.json(
+        { error: "PDF file size exceeds 10MB limit." },
+        { status: 400 }
+      );
+    }
+
+    if (isVideo) {
+      const videoError = validateVideoFile(file);
+      if (videoError) {
+        return NextResponse.json(
+          { error: videoError },
+          { status: 400 }
+        );
+      }
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Generate safe unique filename
-    const ext = path.extname(file.name) || ".png";
-    const baseName = path.basename(file.name, ext).replace(/[^a-zA-Z0-9-_]/g, "_").toLowerCase();
-    const randomHash = crypto.randomBytes(6).toString("hex");
-    const uniqueFileName = `${baseName}_${randomHash}${ext}`;
+    const safeFilename = sanitizeUploadFilename(file.name.replace(/[^a-zA-Z0-9._-]/g, "_")) || "asset";
+    const timestamp = Date.now();
+    const uniqueFileName = `${timestamp}-${safeFilename}`;
+    const mimeType = file.type || inferMimeType(uniqueFileName);
 
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    await fs.mkdir(uploadsDir, { recursive: true });
-
-    const filePath = path.join(uploadsDir, uniqueFileName);
-    await fs.writeFile(filePath, buffer);
-
-    const publicUrl = `/uploads/${uniqueFileName}`;
-
-    // Store media metadata in Firestore (with base64 backup for files <= 800KB)
+    await saveMediaFile(uniqueFileName, mimeType, buffer);
     const db = getDb();
+    const storageMode = db ? "firestore+disk" : "disk";
+    const publicUrl = `/uploads/${uniqueFileName}`;
+    const now = new Date().toISOString();
+
+    const mediaDoc = {
+      name: file.name,
+      filename: uniqueFileName,
+      fileName: uniqueFileName,
+      originalName: file.name,
+      url: publicUrl,
+      mimeType,
+      type: mimeType,
+      size: file.size,
+      storage: storageMode,
+      uploadedBy: admin.email,
+      uploadedAt: now,
+      createdAt: now,
+    };
+
     if (db) {
-      await db.collection("media").doc(uniqueFileName).set({
-        name: file.name,
-        fileName: uniqueFileName,
-        url: publicUrl,
-        size: file.size,
-        type: file.type,
-        ...(buffer.length <= 800 * 1024 ? { base64: buffer.toString("base64") } : {}),
-        uploadedBy: admin.email,
-        createdAt: new Date().toISOString(),
-      });
+      await db.collection("media").doc(uniqueFileName).set(mediaDoc, { merge: true });
     }
 
     return NextResponse.json({
@@ -74,9 +105,16 @@ export async function POST(request: NextRequest) {
       url: publicUrl,
       fileName: uniqueFileName,
       size: file.size,
+      media: {
+        id: uniqueFileName,
+        ...mediaDoc,
+      },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[Upload API] Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to upload file" }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to upload file" },
+      { status: 500 }
+    );
   }
 }

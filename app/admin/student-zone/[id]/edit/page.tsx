@@ -25,7 +25,7 @@ export default async function EditStudentZonePage({
   return (
     <AdminLayoutWrapper
       title={`Edit: ${item.title}`}
-      subtitle={`Manage links, step-by-step instructions, and guides. Last updated ${new Date(item.updatedAt).toLocaleString()}`}
+      subtitle={`Manage links, step-by-step instructions, and guides. Last updated ${new Date(item.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}`}
       adminEmail={admin.email}
       adminName={admin.name}
     >

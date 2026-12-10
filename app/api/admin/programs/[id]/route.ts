@@ -44,8 +44,11 @@ export async function PUT(
     }
 
     return NextResponse.json({ success: true, id: result.id });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to update program" },
+      { status: 500 }
+    );
   }
 }
 

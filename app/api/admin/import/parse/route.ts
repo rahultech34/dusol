@@ -69,10 +69,11 @@ export async function POST(request: NextRequest) {
       parsed: parsedDoc,
       mapped,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[api/admin/import/parse] Error:", error);
+    const msg = error instanceof Error ? error.message : "Failed to parse and extract content from the document.";
     return NextResponse.json(
-      { error: error.message || "Failed to parse and extract content from the document." },
+      { error: msg },
       { status: 500 }
     );
   }

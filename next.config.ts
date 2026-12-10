@@ -26,17 +26,22 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/admission",
-        destination: "/student-zone/admission",
+        destination: "/dusol-admission",
         permanent: true,
       },
       {
         source: "/du-sol-admission",
-        destination: "/student-zone/admission",
+        destination: "/dusol-admission",
         permanent: true,
       },
       {
         source: "/du-sol-admission-2026",
-        destination: "/student-zone/admission",
+        destination: "/dusol-admission",
+        permanent: true,
+      },
+      {
+        source: "/courses/mba",
+        destination: "/mba",
         permanent: true,
       },
     ];

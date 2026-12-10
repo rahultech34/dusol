@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/auth";
+import { getDatabaseStatus } from "@/lib/firestore-cms";
 
 export async function GET() {
   const admin = await getCurrentAdmin();
@@ -14,5 +15,6 @@ export async function GET() {
       name: admin.name,
       role: admin.role,
     },
+    database: getDatabaseStatus(),
   });
 }

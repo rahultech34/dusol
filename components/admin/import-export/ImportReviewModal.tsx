@@ -3,22 +3,14 @@
 import React, { useState } from "react";
 import {
   X,
-  FileText,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   Save,
-  ArrowRight,
-  Eye,
   List,
-  Layers,
   Table as TableIcon,
-  HelpCircle,
-  Globe,
-  Plus,
   Trash2,
 } from "lucide-react";
-import { FieldMappingResult, ImportSection } from "@/lib/doc-import/types";
+import { FieldMappingResult } from "@/lib/doc-import/types";
 import { RichTextEditor } from "../RichTextEditor";
 import { notifyNavUpdated } from "@/components/navbar/useNavData";
 
@@ -37,40 +29,59 @@ export function ImportReviewModal({
 }: ImportReviewModalProps) {
   if (!isOpen || !mappingResult) return null;
 
+  return (
+    <ImportReviewModalContent
+      key={mappingResult.rawParsed?.fileName || mappingResult.section}
+      onClose={onClose}
+      mappingResult={mappingResult}
+      onSuccess={onSuccess}
+    />
+  );
+}
+
+function ImportReviewModalContent({
+  onClose,
+  mappingResult,
+  onSuccess,
+}: {
+  onClose: () => void;
+  mappingResult: FieldMappingResult;
+  onSuccess: (savedId?: string) => void;
+}) {
   const { section, rawParsed } = mappingResult;
 
+  const getStr = (keys: string[], fallback = "") => {
+    for (const k of keys) {
+      const val = mappingResult.fields[k]?.value;
+      if (typeof val === "string" && val) return val;
+    }
+    return fallback;
+  };
+  const getArr = <T,>(key: string, fallback: T[] = []): T[] => {
+    const val = mappingResult.fields[key]?.value;
+    return Array.isArray(val) ? (val as T[]) : fallback;
+  };
+
   // Initialize editable fields from mapped fields
-  const [title, setTitle] = useState(
-    mappingResult.fields.title?.value || mappingResult.fields.name?.value || ""
-  );
-  const [slug, setSlug] = useState(mappingResult.fields.slug?.value || "");
-  const [category, setCategory] = useState(mappingResult.fields.category?.value || "General");
-  const [excerpt, setExcerpt] = useState(
-    mappingResult.fields.excerpt?.value || mappingResult.fields.overview?.value || mappingResult.fields.summary?.value || ""
-  );
-  const [content, setContent] = useState(
-    mappingResult.fields.content?.value || mappingResult.fields.description?.value || ""
-  );
+  const [title, setTitle] = useState(getStr(["title", "name"]));
+  const [slug, setSlug] = useState(getStr(["slug"]));
+  const [category, setCategory] = useState(getStr(["category"], "General"));
+  const [excerpt, setExcerpt] = useState(getStr(["excerpt", "overview", "summary"]));
+  const [content, setContent] = useState(getStr(["content", "description"]));
 
   // Section specific fields
-  const [author, setAuthor] = useState(mappingResult.fields.author?.value || "DU SOL Editorial");
-  const [degree, setDegree] = useState(mappingResult.fields.degree?.value || "Bachelor Degree");
-  const [duration, setDuration] = useState(mappingResult.fields.duration?.value || "3 Years");
-  const [eligibility, setEligibility] = useState(mappingResult.fields.eligibility?.value || "");
-  const [admissionProcess, setAdmissionProcess] = useState(
-    mappingResult.fields.admissionProcess?.value || ""
-  );
-  const [curriculum, setCurriculum] = useState(mappingResult.fields.curriculum?.value || []);
-  const [fees, setFees] = useState(mappingResult.fields.fees?.value || []);
-  const [quickSteps, setQuickSteps] = useState<string[]>(
-    mappingResult.fields.quickSteps?.value || []
-  );
-  const [externalLink, setExternalLink] = useState(mappingResult.fields.externalLink?.value || "");
-  const [downloadUrl, setDownloadUrl] = useState(mappingResult.fields.downloadUrl?.value || "");
-  const [seoTitle, setSeoTitle] = useState(mappingResult.fields.seoTitle?.value || "");
-  const [seoDescription, setSeoDescription] = useState(
-    mappingResult.fields.seoDescription?.value || ""
-  );
+  const [author] = useState(getStr(["author"], "DU SOL Editorial"));
+  const [degree, setDegree] = useState(getStr(["degree"], "Bachelor Degree"));
+  const [duration, setDuration] = useState(getStr(["duration"], "3 Years"));
+  const [eligibility, setEligibility] = useState(getStr(["eligibility"]));
+  const [admissionProcess, setAdmissionProcess] = useState(getStr(["admissionProcess"]));
+  const [curriculum] = useState(() => getArr<unknown>("curriculum"));
+  const [fees] = useState(() => getArr<unknown>("fees"));
+  const [quickSteps, setQuickSteps] = useState<string[]>(() => getArr<string>("quickSteps"));
+  const [externalLink, setExternalLink] = useState(getStr(["externalLink"]));
+  const [downloadUrl, setDownloadUrl] = useState(getStr(["downloadUrl"]));
+  const [seoTitle, setSeoTitle] = useState(getStr(["seoTitle"]));
+  const [seoDescription, setSeoDescription] = useState(getStr(["seoDescription"]));
 
   // Status (Default to draft for safety as required by spec)
   const [status, setStatus] = useState<"draft" | "published">("draft");
@@ -91,7 +102,7 @@ export function ImportReviewModal({
     setError(null);
 
     try {
-      let payloadData: any = {
+      let payloadData: Record<string, unknown> = {
         slug,
         status: targetStatus,
         seoTitle: seoTitle || title,
@@ -168,8 +179,8 @@ export function ImportReviewModal({
       notifyNavUpdated();
       onSuccess(resData.id || resData.slug);
       onClose();
-    } catch (e: any) {
-      setError(e.message || "An unexpected error occurred while saving.");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "An unexpected error occurred while saving.");
     } finally {
       setSaving(false);
     }
@@ -207,7 +218,7 @@ export function ImportReviewModal({
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#652a7c] to-purple-600 text-white flex items-center justify-center shadow-md shadow-[#652a7c]/20">
-              <Sparkles className="w-5 h-5" />
+              <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -371,7 +382,7 @@ export function ImportReviewModal({
                 <span className="text-xs text-slate-500 font-medium">Status:</span>
                 <select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as any)}
+                  onChange={(e) => setStatus(e.target.value as "draft" | "published")}
                   className="px-2.5 py-1 rounded-lg text-xs bg-slate-50 border border-slate-200 font-bold text-slate-800 focus:outline-hidden"
                 >
                   <option value="draft">Draft (Safe Default)</option>

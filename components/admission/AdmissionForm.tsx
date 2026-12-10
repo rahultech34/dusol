@@ -18,6 +18,7 @@ interface AdmissionFormProps {
   sourceName?: string;
   sourceId?: string;
   onSuccess?: () => void;
+  onLinkClick?: () => void;
   isCompact?: boolean;
   defaultCourse?: string;
 }
@@ -116,7 +117,7 @@ export function AdmissionForm({
   sourceName = "WS_DUSOL",
   sourceId = "499",
   onSuccess,
-  isCompact = false,
+  onLinkClick,
   defaultCourse = "",
 }: AdmissionFormProps) {
   const [formData, setFormData] = useState({
@@ -126,15 +127,19 @@ export function AdmissionForm({
     course: normalizeToCrmCourse(defaultCourse) || "",
     state: "",
   });
+  const [prevDefaultCourse, setPrevDefaultCourse] = useState(defaultCourse);
 
-  React.useEffect(() => {
-    if (defaultCourse) {
-      setFormData((prev) => ({ ...prev, course: normalizeToCrmCourse(defaultCourse) }));
-    }
-  }, [defaultCourse]);
+  if (defaultCourse !== prevDefaultCourse) {
+    setPrevDefaultCourse(defaultCourse);
+    setFormData((prev) => ({
+      ...prev,
+      course: defaultCourse ? normalizeToCrmCourse(defaultCourse) : "",
+    }));
+  }
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [refId, setRefId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -179,6 +184,7 @@ export function AdmissionForm({
           city: formData.state || "Delhi NCR",
           state: formData.state || "Delhi NCR",
           source: source || "WS_DUSOL",
+          form_source: source || "WS_DUSOL",
           source_name: sourceName || "WS_DUSOL",
           source_id: sourceId || "499",
           supplier_id: "",
@@ -192,15 +198,40 @@ export function AdmissionForm({
         throw new Error(data.message || "Failed to submit enquiry. Please try again.");
       }
 
+      setRefId(data.refId || data.leadId || `DUSOL-2026-${Math.floor(100000 + Math.random() * 900000)}`);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("dusol_enquiry_submitted", "true");
+        } catch {}
+      }
       setIsSubmitted(true);
       if (onSuccess) {
         setTimeout(onSuccess, 2200);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[AdmissionForm] Error submitting lead:", err);
-      setError(err?.message || "Something went wrong. Please check your internet connection and try again.");
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please check your internet connection and try again.";
+      setError(message);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleLegalLinkClick = () => {
+    if (typeof window !== "undefined") {
+      const currentPath = window.location.pathname;
+      if (!["/privacy-policy", "/terms-conditions", "/disclaimer"].includes(currentPath)) {
+        sessionStorage.setItem(
+          "dusol_return_url",
+          currentPath + window.location.search
+        );
+      }
+    }
+    if (onLinkClick) {
+      onLinkClick();
     }
   };
 
@@ -215,6 +246,11 @@ export function AdmissionForm({
           Thank you, <strong className="text-slate-800">{formData.fullName}</strong>. An official counselor will call you on{" "}
           <strong className="text-slate-800">+91 {formData.mobile}</strong> shortly with your syllabus and fee details.
         </p>
+        {refId && (
+          <div className="mt-3 inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-mono font-semibold">
+            Ref ID: {refId}
+          </div>
+        )}
       </div>
     );
   }
@@ -223,11 +259,6 @@ export function AdmissionForm({
     <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xl ring-1 ring-slate-900/10 border border-slate-200/80">
       {/* Balanced Middle-Size Header */}
       <div className="mb-3">
-        <div className="flex items-center mb-1">
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-[#652a7c] border border-purple-200/70">
-            Admissions 2026-27
-          </span>
-        </div>
         <h3 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-snug">
           {formTitle}
         </h3>
@@ -398,11 +429,19 @@ export function AdmissionForm({
         <div className="pt-2 border-t border-slate-100">
           <span className="text-[9px] leading-relaxed text-slate-500 block text-center">
             I authorize EduKyu to contact me with updates &amp; notifications via email, SMS, WhatsApp, and voice call. This consent will override any registration for DNC / NDNC. View our{" "}
-            <Link className="text-[#652a7c] font-semibold underline hover:text-[#521f66]" href="/privacy-policy">
+            <Link
+              className="text-[#652a7c] font-semibold underline hover:text-[#521f66]"
+              href="/privacy-policy"
+              onClick={handleLegalLinkClick}
+            >
               Privacy Policy
             </Link>{" "}
             and{" "}
-            <Link className="text-[#652a7c] font-semibold underline hover:text-[#521f66]" href="/terms-conditions">
+            <Link
+              className="text-[#652a7c] font-semibold underline hover:text-[#521f66]"
+              href="/terms-conditions"
+              onClick={handleLegalLinkClick}
+            >
               Terms and Conditions
             </Link>.
           </span>

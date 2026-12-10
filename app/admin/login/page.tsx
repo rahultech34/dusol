@@ -10,8 +10,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("from") || "/admin/dashboard";
 
-  const [email, setEmail] = useState("admin@distanceeducation.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ function LoginForm() {
       // Successful login
       router.push(redirectTo);
       router.refresh();
-    } catch (err: any) {
+    } catch {
       setError("Network or server error. Please try again.");
       setLoading(false);
     }
@@ -68,7 +68,8 @@ function LoginForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@example.com"
+              placeholder="Enter administrator email"
+              autoComplete="email"
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-[#652a7c] focus:ring-2 focus:ring-[#652a7c]/20 outline-none text-sm text-slate-900 transition-all"
             />
           </div>
@@ -88,6 +89,7 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
+              autoComplete="current-password"
               className="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 focus:border-[#652a7c] focus:ring-2 focus:ring-[#652a7c]/20 outline-none text-sm text-slate-900 transition-all"
             />
             <button
@@ -119,10 +121,10 @@ function LoginForm() {
         </button>
       </form>
 
-      {/* Quick Credential Helper Note */}
+      {/* Security Notice */}
       <div className="mt-6 pt-5 border-t border-slate-100 text-center">
         <p className="text-xs text-slate-500">
-          Default administrator: <span className="font-semibold text-slate-700">admin@distanceeducation.com</span>
+          Authorized administrators only. All login attempts are verified securely.
         </p>
       </div>
     </div>

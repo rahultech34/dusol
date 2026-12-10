@@ -13,7 +13,10 @@ export async function GET() {
   try {
     const history = await getImportHistory(50);
     return NextResponse.json({ success: true, history });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Failed to fetch import history." }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to fetch import history." },
+      { status: 500 }
+    );
   }
 }

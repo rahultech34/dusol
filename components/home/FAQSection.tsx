@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, HelpCircle, MessageCircleQuestion, PhoneCall, Sparkles } from "lucide-react";
+import { ChevronDown, PhoneCall } from "lucide-react";
 import { useAdmissionModal } from "@/components/admission/AdmissionModalContext";
 import { HomePageFAQ } from "@/lib/home-page-types";
 
@@ -67,13 +67,9 @@ export function FAQSection({ data }: FAQSectionProps) {
 
   return (
     <section className="py-16 sm:py-20 lg:py-24 bg-slate-50 border-t border-slate-200/80">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="site-container">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-50 text-[#652a7c] border border-purple-200/70 mb-3">
-            <HelpCircle className="w-3.5 h-3.5 text-[#652a7c]" />
-            <span>Got Questions?</span>
-          </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
             Frequently Asked Questions (FAQs)
           </h2>
@@ -140,9 +136,6 @@ export function FAQSection({ data }: FAQSectionProps) {
         {/* Bottom Help Banner */}
         <div className="mt-12 bg-gradient-to-r from-[#652a7c] via-purple-900 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="shrink-0 w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-amber-300">
-              <MessageCircleQuestion className="w-6 h-6" />
-            </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-white">
                 Still have questions regarding DU SOL Admission?

@@ -64,7 +64,7 @@ export const resultHtmlContent = `<h2>DU SOL Result: How to Check, Download and 
   <li>Solve the image Captcha code and click on the <strong>Print Score Card / View Result</strong> button.</li>
   <li>Review your paper-wise grades on screen, download the PDF marksheet, and print multiple physical copies.</li>
 </ol>
-<p>For quick access and direct server links, visit the <a href="/student-zone/result" class="text-[#652a7c] font-bold underline">DU SOL Result &amp; Marksheet Portal</a>.</p>
+<p>For quick access and direct server links, visit the <a href="/dusol-result" class="text-[#652a7c] font-bold underline">DU SOL Result &amp; Marksheet Portal</a>.</p>
 
 <h3>Details Mentioned in the DU SOL Result</h3>
 <p>Examine your digital scorecard thoroughly to confirm accuracy across all fields:</p>

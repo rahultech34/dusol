@@ -10,7 +10,6 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  ExternalLink,
   LifeBuoy,
   Globe,
   FileDown,
@@ -21,6 +20,7 @@ import { RichTextEditor } from "./RichTextEditor";
 import { ImageUploader } from "./ImageUploader";
 import { StudentZoneItem } from "@/lib/types";
 import { notifyNavUpdated } from "@/components/navbar/useNavData";
+import { getCanonicalStudentZonePath } from "@/lib/url-mappings";
 
 interface StudentZoneFormProps {
   initialData?: StudentZoneItem | null;
@@ -143,8 +143,8 @@ export function StudentZoneForm({ initialData, isEdit = false }: StudentZoneForm
         router.push("/admin/student-zone");
         router.refresh();
       }, 1000);
-    } catch (err: any) {
-      setFeedback({ type: "error", text: err.message });
+    } catch (err: unknown) {
+      setFeedback({ type: "error", text: err instanceof Error ? err.message : "Failed to save item." });
       setSaving(false);
     }
   };
@@ -173,7 +173,7 @@ export function StudentZoneForm({ initialData, isEdit = false }: StudentZoneForm
         <div className="flex items-center gap-3 w-full sm:w-auto">
           {isEdit && slug && (
             <Link
-              href={`/student-zone/${slug}`}
+              href={getCanonicalStudentZonePath({ id: initialData?.id || slug, slug })}
               target="_blank"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
             >
@@ -242,7 +242,7 @@ export function StudentZoneForm({ initialData, isEdit = false }: StudentZoneForm
                 </label>
                 <div className="flex items-center">
                   <span className="text-xs text-slate-400 bg-slate-100 border border-r-0 border-slate-200 px-3 py-2.5 rounded-l-xl select-none">
-                    /student-zone/
+                    /
                   </span>
                   <input
                     type="text"

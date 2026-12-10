@@ -87,7 +87,7 @@ export const hallTicketHtmlContent = `<h2>DU SOL Hall Ticket: How to Download, D
   <li>Check your details on screen carefully, ensuring your subjects and personal data are correct.</li>
   <li>Download the PDF and take a clear, high-resolution printout.</li>
 </ol>
-<p>For direct access, portal links, and latest circulars, visit the <a href="/student-zone/hall-ticket" class="text-[#652a7c] font-bold underline">DU SOL Hall Ticket Portal Guide</a>.</p>
+<p>For direct access, portal links, and latest circulars, visit the <a href="/dusol-hall-ticket" class="text-[#652a7c] font-bold underline">DU SOL Hall Ticket Portal Guide</a>.</p>
 
 <h3>Documents to Carry on Exam Day</h3>
 <p>Make sure you have all mandatory documents packed before leaving for the examination centre:</p>

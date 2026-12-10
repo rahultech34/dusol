@@ -109,12 +109,17 @@ async function main() {
 
   const BASE_URL = "http://localhost:3000";
 
-  // Login as admin
+  // Login as admin (provide TEST_ADMIN_EMAIL and TEST_ADMIN_PASSWORD in environment)
   console.log("\n[Auth] Logging into admin account...");
+  const adminEmail = process.env.TEST_ADMIN_EMAIL || "";
+  const adminPassword = process.env.TEST_ADMIN_PASSWORD || "";
+  if (!adminEmail || !adminPassword) {
+    throw new Error("Set TEST_ADMIN_EMAIL and TEST_ADMIN_PASSWORD environment variables before running this script.");
+  }
   const loginRes = await fetch(`${BASE_URL}/api/admin/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "admin@distanceeducation.com", password: "admin123" }),
+    body: JSON.stringify({ email: adminEmail, password: adminPassword }),
   });
   if (!loginRes.ok) {
     const errorText = await loginRes.text();

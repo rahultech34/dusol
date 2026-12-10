@@ -1,5 +1,7 @@
 import React from "react";
 import Link from "next/link";
+import { BackButton } from "@/components/public/BackButton";
+import { HeroBackground } from "@/components/public/HeroBackground";
 import {
   ShieldCheck,
   Lock,
@@ -27,29 +29,19 @@ export default function PrivacyPolicyPage() {
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col">
       {/* Hero Header */}
-      <section className="bg-gradient-to-r from-[#652a7c] via-purple-900 to-indigo-950 text-white py-12 sm:py-16 relative overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-10 w-96 h-96 bg-[#652a7c]/25 rounded-full blur-3xl pointer-events-none" />
+      <section className="bg-slate-950 text-white py-12 sm:py-16 relative overflow-hidden">
+        <HeroBackground />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          {/* Breadcrumbs */}
-          <nav className="flex items-center gap-2 text-xs text-purple-200 mb-4" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-white transition-colors">
-              Home
-            </Link>
-            <span>/</span>
-            <span className="text-white font-medium">Privacy Policy</span>
-          </nav>
+        <div className="site-container relative z-10">
+          <div className="mb-4">
+            <BackButton />
+          </div>
 
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-amber-300 border border-white/20 mb-3 backdrop-blur-md">
-              <Lock className="w-3.5 h-3.5" />
-              <span>Data Protection & Privacy</span>
-            </span>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
               Privacy Policy
             </h1>
-            <p className="mt-3 text-sm sm:text-base text-purple-100/90 leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-slate-100 leading-relaxed">
               How Edukyu.com, operated by Edukyu Pvt. Ltd., collects, uses, handles, and protects your information.
             </p>
           </div>
@@ -58,7 +50,7 @@ export default function PrivacyPolicyPage() {
 
       {/* Main Content Area */}
       <section className="py-10 sm:py-16 flex-1">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="site-container space-y-8">
               {/* Introduction Box */}
               <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm leading-relaxed space-y-3">
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">

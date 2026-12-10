@@ -7,7 +7,6 @@ import {
   saveCategory,
   logImportHistory,
 } from "@/lib/firestore-cms";
-import { ImportSection } from "@/lib/doc-import/types";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +18,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    let { section, data, status = "draft", fileMeta } = body;
+    let { section } = body;
+    const { data, status = "draft", fileMeta } = body;
 
     if (!section || !data) {
       return NextResponse.json({ error: "Section and data are required." }, { status: 400 });
@@ -91,8 +91,9 @@ export async function POST(request: NextRequest) {
       slug: saveResult.slug,
       message: `Document content successfully saved to ${section.toUpperCase()} as ${status}.`,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[api/admin/import/save] Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to save imported content." }, { status: 500 });
+    const msg = error instanceof Error ? error.message : "Failed to save imported content.";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

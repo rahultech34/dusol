@@ -21,9 +21,11 @@ interface MobileDrawerProps {
 }
 
 export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
-  const [expandedSection, setExpandedSection] = useState<string | null>(null);
+  const [expandedState, setExpandedState] = useState<string | null>(null);
   const { openModal } = useAdmissionModal();
   const navData = useNavData();
+
+  const expandedSection = isOpen ? expandedState : null;
 
   // Prevent background scroll when drawer is open
   useEffect(() => {
@@ -31,7 +33,6 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "unset";
-      setExpandedSection(null);
     }
     return () => {
       document.body.style.overflow = "unset";
@@ -39,7 +40,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   }, [isOpen]);
 
   const toggleSection = (section: string) => {
-    setExpandedSection((prev) => (prev === section ? null : section));
+    setExpandedState((prev) => (prev === section ? null : section));
   };
 
   if (!isOpen) return null;

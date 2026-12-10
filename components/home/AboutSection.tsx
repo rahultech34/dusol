@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { GraduationCap, ShieldCheck, Award, BookOpen, Users, ArrowRight } from "lucide-react";
+import { Award, ArrowRight } from "lucide-react";
 import { useAdmissionModal } from "@/components/admission/AdmissionModalContext";
 import { HomePageContent } from "@/lib/home-page-types";
 
@@ -20,14 +20,9 @@ export function AboutSection({ data }: AboutSectionProps) {
 
   return (
     <section className="py-14 sm:py-18 lg:py-20 bg-white border-b border-slate-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header Badge */}
+      <div className="site-container">
+        {/* Header */}
         <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-10">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-50 text-[#652a7c] border border-purple-200/60 mb-3">
-            <GraduationCap className="w-3.5 h-3.5 text-[#652a7c]" />
-            <span>About DU SOL</span>
-          </span>
-
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
             {heading}
           </h2>

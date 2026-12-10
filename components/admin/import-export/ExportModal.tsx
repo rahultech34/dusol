@@ -8,9 +8,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileCheck,
-  CheckCircle2,
   AlertCircle,
-  Sparkles,
 } from "lucide-react";
 import { ImportSection, ExportFormat, ExportScope } from "@/lib/doc-import/types";
 
@@ -43,7 +41,7 @@ export function ExportModal({
     setError(null);
 
     try {
-      const payload: any = {
+      const payload: { section: ImportSection; format: ExportFormat; ids?: string[] } = {
         section,
         format,
       };
@@ -82,14 +80,20 @@ export function ExportModal({
       window.URL.revokeObjectURL(url);
 
       onClose();
-    } catch (e: any) {
-      setError(e.message || "An error occurred during export.");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "An error occurred during export.");
     } finally {
       setExporting(false);
     }
   };
 
-  const formatOptions: { id: ExportFormat; title: string; desc: string; icon: any; ext: string }[] = [
+  const formatOptions: {
+    id: ExportFormat;
+    title: string;
+    desc: string;
+    icon: React.ComponentType<{ className?: string }>;
+    ext: string;
+  }[] = [
     {
       id: "csv",
       title: "CSV Spreadsheet",

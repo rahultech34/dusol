@@ -5100,7 +5100,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "bachelor-of-arts",
     name: "Bachelor of Arts (BA) Programme",
-    slug: "bachelor-of-arts",
+    slug: "distance-ba-from-dusol",
     type: "ug",
     degree: "Bachelor of Arts",
     duration: "Minimum 3 years, maximum 6 years",
@@ -5151,7 +5151,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "bachelor-of-business-administration",
     name: "Bachelor of Business Administration (BBA) FIA",
-    slug: "bachelor-of-business-administration",
+    slug: "distance-bba-from-dusol",
     type: "ug",
     degree: "Bachelor of Business Administration",
     duration: "Minimum 3 years (6 semesters), up to 6 years",
@@ -5202,7 +5202,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "bachelor-of-management-studies",
     name: "Bachelor of Management Studies (BMS)",
-    slug: "bachelor-of-management-studies",
+    slug: "distance-bms-from-dusol",
     type: "ug",
     degree: "Bachelor of Management Studies",
     duration: "3 Years (6 Semesters)",
@@ -5253,7 +5253,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "bachelor-of-commerce",
     name: "Bachelor of Commerce (B.Com) Programme & Honours",
-    slug: "bachelor-of-commerce",
+    slug: "distance-bcom-from-dusol",
     type: "ug",
     degree: "Bachelor of Commerce",
     duration: "3 years (6 semesters)",
@@ -5318,7 +5318,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "bachelor-of-computer-application",
     name: "Bachelor of Computer Application (BCA)",
-    slug: "bachelor-of-computer-application",
+    slug: "distance-bca-from-dusol",
     type: "ug",
     degree: "Bachelor of Computer Application",
     duration: "3 Years (6 Semesters)",
@@ -5349,7 +5349,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "bachelor-of-library-and-information-science",
     name: "Bachelor of Library and Information Science (BLIS)",
-    slug: "bachelor-of-library-and-information-science",
+    slug: "distance-blis-from-dusol",
     type: "ug",
     degree: "Bachelor of Library and Information Science",
     duration: "1 year (2 semesters)",
@@ -5411,7 +5411,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "bachelor-of-technology",
     name: "Bachelor of Technology (B.Tech)",
-    slug: "bachelor-of-technology",
+    slug: "online-btech-from-dusol",
     type: "ug",
     degree: "Bachelor of Technology (B.Tech)",
     duration: "4 Years (Direct) / 3 Years (Lateral Entry)",
@@ -5515,7 +5515,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "master-of-business-administration",
     name: "Master of Business Administration (MBA)",
-    slug: "master-of-business-administration",
+    slug: "distance-mba-from-dusol",
     type: "pg",
     degree: "Master of Business Administration",
     duration: "2 years (4 semesters), up to 4 years",
@@ -5582,7 +5582,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "master-of-commerce",
     name: "Master of Commerce (M.Com)",
-    slug: "master-of-commerce",
+    slug: "distance-mcom-from-dusol",
     type: "pg",
     degree: "Master of Commerce",
     duration: "2 years (4 semesters), up to 4 years",
@@ -5649,7 +5649,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "master-of-arts",
     name: "Master of Arts (MA) - Hindi, History, Pol Science & Sanskrit",
-    slug: "master-of-arts",
+    slug: "distance-ma-from-dusol",
     type: "pg",
     degree: "Master of Arts",
     duration: "2 years (4 semesters)",
@@ -5712,7 +5712,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "master-of-library-and-information-science",
     name: "Master of Library and Information Science (MLIS)",
-    slug: "master-of-library-and-information-science",
+    slug: "distance-mlis-from-dusol",
     type: "pg",
     degree: "Master of Library & Information Science",
     duration: "1 year (2 semesters)",
@@ -5777,7 +5777,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "master-of-journalism-and-mass-communication",
     name: "Master of Journalism and Mass Communication (MJMC)",
-    slug: "master-of-journalism-and-mass-communication",
+    slug: "online-mjmc-from-dusol",
     type: "pg",
     degree: "Master of Journalism and Mass Communication (MJMC)",
     duration: "2 Years (4 Semesters)",
@@ -5877,7 +5877,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-information-technology",
     name: "MBA in Information Technology",
-    slug: "mba-information-technology",
+    slug: "dusol-mba-in-information-technology",
     type: "mba",
     degree: "Master of Business Administration (Information Technology)",
     duration: "2 Years (4 Semesters), extendable up to 2 years",
@@ -5975,7 +5975,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-business-analytics",
     name: "MBA in Business Analytics",
-    slug: "mba-business-analytics",
+    slug: "dusol-mba-in-business-analytics",
     type: "mba",
     degree: "Master of Business Administration (Business Analytics)",
     duration: "2 Years (4 Semesters)",
@@ -6075,7 +6075,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-hospital-administration",
     name: "MBA in Hospital Administration Management",
-    slug: "mba-hospital-administration",
+    slug: "dusol-mba-in-hospital-administration-management",
     type: "mba",
     degree: "Master of Business Administration (Hospital Administration Management)",
     duration: "2 Years (4 Semesters)",
@@ -6172,7 +6172,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-international-trade",
     name: "MBA in International Trade Management",
-    slug: "mba-international-trade",
+    slug: "dusol-mba-in-international-trade-management",
     type: "mba",
     degree: "Master of Business Administration (International Trade Management)",
     duration: "2 to 5 Years (4 Semesters)",
@@ -6270,7 +6270,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-rural-management",
     name: "MBA in Rural Management",
-    slug: "mba-rural-management",
+    slug: "dusol-mba-in-rural-management",
     type: "mba",
     degree: "Master of Business Administration (Rural Management)",
     duration: "2 Years (4 Semesters)",
@@ -6368,7 +6368,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-retail-management",
     name: "MBA in Retail Management",
-    slug: "mba-retail-management",
+    slug: "dusol-mba-in-retail-management",
     type: "mba",
     degree: "Master of Business Administration (Retail Management)",
     duration: "2 to 5 Years (4 Semesters)",
@@ -6466,7 +6466,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-business-management",
     name: "MBA in Business Management",
-    slug: "mba-business-management",
+    slug: "dusol-mba-in-business-management",
     type: "mba",
     degree: "Master of Business Administration (Business Management)",
     duration: "2 Years (4 Semesters)",
@@ -6564,7 +6564,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-project-management",
     name: "MBA in Project Management",
-    slug: "mba-project-management",
+    slug: "dusol-mba-in-project-management",
     type: "mba",
     degree: "Master of Business Administration (Project Management)",
     duration: "2 Years (4 Semesters)",
@@ -6662,7 +6662,7 @@ export const DEFAULT_PROGRAMS: Program[] = [
   {
     id: "mba-marketing-management",
     name: "MBA in Marketing Management",
-    slug: "mba-marketing-management",
+    slug: "dusol-mba-in-marketing-management",
     type: "mba",
     degree: "Master of Business Administration (Marketing Management)",
     duration: "2 Years (4 Semesters)",
@@ -6762,62 +6762,80 @@ export const DEFAULT_PROGRAMS: Program[] = [
 export const ACRONYM_MAP: Record<string, string> = {
   ba: "bachelor-of-arts",
   "distance-ba": "bachelor-of-arts",
+  "distance-ba-from-dusol": "bachelor-of-arts",
   bba: "bachelor-of-business-administration",
   "distance-bba": "bachelor-of-business-administration",
+  "distance-bba-from-dusol": "bachelor-of-business-administration",
   bms: "bachelor-of-management-studies",
   "distance-bms": "bachelor-of-management-studies",
+  "distance-bms-from-dusol": "bachelor-of-management-studies",
   bcom: "bachelor-of-commerce",
   "distance-bcom": "bachelor-of-commerce",
+  "distance-bcom-from-dusol": "bachelor-of-commerce",
   bca: "bachelor-of-computer-application",
   "distance-bca": "bachelor-of-computer-application",
+  "distance-bca-from-dusol": "bachelor-of-computer-application",
   blis: "bachelor-of-library-and-information-science",
   "distance-blis": "bachelor-of-library-and-information-science",
+  "distance-blis-from-dusol": "bachelor-of-library-and-information-science",
   btech: "bachelor-of-technology",
   "distance-btech": "bachelor-of-technology",
   "online-btech": "bachelor-of-technology",
+  "online-btech-from-dusol": "bachelor-of-technology",
   "b-tech": "bachelor-of-technology",
   "bachelor-of-technology": "bachelor-of-technology",
   mba: "master-of-business-administration",
   "distance-mba": "master-of-business-administration",
+  "distance-mba-from-dusol": "master-of-business-administration",
   mcom: "master-of-commerce",
   "distance-mcom": "master-of-commerce",
+  "distance-mcom-from-dusol": "master-of-commerce",
   ma: "master-of-arts",
   "distance-ma": "master-of-arts",
+  "distance-ma-from-dusol": "master-of-arts",
   mlis: "master-of-library-and-information-science",
   "distance-mlis": "master-of-library-and-information-science",
+  "distance-mlis-from-dusol": "master-of-library-and-information-science",
   mjmc: "master-of-journalism-and-mass-communication",
   "distance-mjmc": "master-of-journalism-and-mass-communication",
   "online-mjmc": "master-of-journalism-and-mass-communication",
+  "online-mjmc-from-dusol": "master-of-journalism-and-mass-communication",
   "master-of-journalism": "master-of-journalism-and-mass-communication",
   "mba-it": "mba-information-technology",
   "distance-mba-it": "mba-information-technology",
   "online-mba-it": "mba-information-technology",
   "mba-in-information-technology": "mba-information-technology",
+  "dusol-mba-in-information-technology": "mba-information-technology",
   "mba-analytics": "mba-business-analytics",
   "distance-mba-analytics": "mba-business-analytics",
   "online-mba-analytics": "mba-business-analytics",
   "mba-ba": "mba-business-analytics",
   "mba-in-business-analytics": "mba-business-analytics",
+  "dusol-mba-in-business-analytics": "mba-business-analytics",
   "mba-rural-management": "mba-rural-management",
   "distance-mba-rural-management": "mba-rural-management",
   "online-mba-rural-management": "mba-rural-management",
   "mba-in-rural-management": "mba-rural-management",
   "rural-management": "mba-rural-management",
+  "dusol-mba-in-rural-management": "mba-rural-management",
   "mba-retail-management": "mba-retail-management",
   "distance-mba-retail-management": "mba-retail-management",
   "online-mba-retail-management": "mba-retail-management",
   "mba-in-retail-management": "mba-retail-management",
   "retail-management": "mba-retail-management",
+  "dusol-mba-in-retail-management": "mba-retail-management",
   "mba-business-management": "mba-business-management",
   "distance-mba-business-management": "mba-business-management",
   "online-mba-business-management": "mba-business-management",
   "mba-in-business-management": "mba-business-management",
   "business-management": "mba-business-management",
+  "dusol-mba-in-business-management": "mba-business-management",
   "mba-project-management": "mba-project-management",
   "distance-mba-project-management": "mba-project-management",
   "online-mba-project-management": "mba-project-management",
   "mba-in-project-management": "mba-project-management",
   "project-management": "mba-project-management",
+  "dusol-mba-in-project-management": "mba-project-management",
   "mba-marketing-management": "mba-marketing-management",
   "distance-mba-marketing-management": "mba-marketing-management",
   "online-mba-marketing-management": "mba-marketing-management",
@@ -6825,6 +6843,7 @@ export const ACRONYM_MAP: Record<string, string> = {
   "marketing-management": "mba-marketing-management",
   "mba-marketing": "mba-marketing-management",
   "distance-mba-marketing": "mba-marketing-management",
+  "dusol-mba-in-marketing-management": "mba-marketing-management",
   "mba-hospital-administration": "mba-hospital-administration",
   "distance-mba-hospital-administration": "mba-hospital-administration",
   "online-mba-hospital-administration": "mba-hospital-administration",
@@ -6882,8 +6901,10 @@ export function getDefaultProgramBySlug(
     if (found) return found;
   }
 
-  // 3. Try stripped prefixes
-  const stripped = cleanSlug.replace(/^(distance-|mba-)/, "");
+  // 3. Try stripped prefixes / suffixes
+  const stripped = cleanSlug
+    .replace(/^(distance-|online-|mba-|dusol-)/, "")
+    .replace(/-from-dusol$/, "");
   const strippedMapped = ACRONYM_MAP[stripped] || stripped;
   found = DEFAULT_PROGRAMS.find((p) => {
     if (type && p.type !== type) return false;

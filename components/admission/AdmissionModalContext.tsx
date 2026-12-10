@@ -17,6 +17,8 @@ interface AdmissionModalContextType {
 
 const AdmissionModalContext = createContext<AdmissionModalContextType | undefined>(undefined);
 
+const POLICY_PATHS = ["/privacy-policy", "/terms-conditions", "/disclaimer"];
+
 // Helper to determine the course name from the current route/URL
 function getCourseFromPathname(pathname: string): string {
   if (!pathname) return "";
@@ -30,14 +32,20 @@ function getCourseFromPathname(pathname: string): string {
   const directMatch = allPrograms.find((p) => p.href === pathname);
   if (directMatch) return directMatch.name;
 
-  // 2. Slug-based match (e.g., /courses/bcom, /ug-programs/bcom, etc.)
+  // 2. Slug-based match (e.g., /distance-bcom-from-dusol, /mba/dusol-mba-in-it, etc.)
   const slug = pathname.split("/").filter(Boolean).pop() || "";
   if (!slug) return "";
 
-  const cleanSlug = slug.replace(/^(distance-|mba-)/, "");
+  const normalizeSlug = (value: string) =>
+    value
+      .replace(/^(distance-|online-|mba-|dusol-)/, "")
+      .replace(/^(mba-in-)/, "")
+      .replace(/-from-dusol$/, "");
+
+  const cleanSlug = normalizeSlug(slug);
   const slugMatch = allPrograms.find((p) => {
     const pHrefSlug = p.href.split("/").filter(Boolean).pop() || "";
-    const cleanPHrefSlug = pHrefSlug.replace(/^(distance-|mba-)/, "");
+    const cleanPHrefSlug = normalizeSlug(pHrefSlug);
     return pHrefSlug === slug || cleanPHrefSlug === cleanSlug;
   });
 
@@ -48,6 +56,12 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
   const [isOpen, setIsOpen] = useState(false);
   const [defaultCourse, setDefaultCourse] = useState("");
   const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setIsOpen(false);
+  }
 
   // Keep track of pages where the popup has already been triggered or explicitly handled in this view
   const triggeredPagesRef = useRef<Set<string>>(new Set());
@@ -57,9 +71,7 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
       setDefaultCourse(courseOrEvent.trim());
     } else {
       const pageCourse = getCourseFromPathname(pathname || "");
-      if (pageCourse) {
-        setDefaultCourse(pageCourse);
-      }
+      setDefaultCourse(pageCourse || "");
     }
     setIsOpen(true);
     if (pathname) {
@@ -74,25 +86,51 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
     }
   };
 
+  // Remember last non-policy page for Back navigation
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      pathname &&
+      !pathname.startsWith("/admin") &&
+      !pathname.startsWith("/api") &&
+      !POLICY_PATHS.includes(pathname)
+    ) {
+      sessionStorage.setItem(
+        "dusol_return_url",
+        window.location.pathname + window.location.search
+      );
+    }
+  }, [pathname]);
+
   // Auto popup form on pages after 10 seconds (10,000 ms)
   useEffect(() => {
-    // Exclude admin and internal API routes
-    if (!pathname || pathname.startsWith("/admin") || pathname.startsWith("/api")) {
+    // Exclude admin, internal API routes, and legal/policy pages
+    if (
+      !pathname ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/api") ||
+      POLICY_PATHS.includes(pathname)
+    ) {
       return;
     }
 
-    // If modal already triggered or handled on this page view, do not set another timer
+    // If modal already triggered or handled on this page view, or user already submitted an enquiry, skip auto-popup
     if (triggeredPagesRef.current.has(pathname)) {
       return;
+    }
+    if (typeof window !== "undefined") {
+      try {
+        if (localStorage.getItem("dusol_enquiry_submitted") === "true") {
+          return;
+        }
+      } catch {}
     }
 
     const timer = setTimeout(() => {
       if (!triggeredPagesRef.current.has(pathname)) {
         triggeredPagesRef.current.add(pathname);
         const pageCourse = getCourseFromPathname(pathname);
-        if (pageCourse) {
-          setDefaultCourse(pageCourse);
-        }
+        setDefaultCourse(pageCourse || "");
         setIsOpen(true);
       }
     }, 10000); // 10 seconds

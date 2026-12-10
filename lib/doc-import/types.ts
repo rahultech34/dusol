@@ -48,7 +48,7 @@ export interface ParsedDocument {
 
 export type FieldConfidence = "high" | "medium" | "low" | "unmapped";
 
-export interface MappedField<T = any> {
+export interface MappedField<T = unknown> {
   value: T;
   confidence: FieldConfidence;
   sourceLabel: string;

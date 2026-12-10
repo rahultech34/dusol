@@ -12,11 +12,64 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   background-color: #ffffff;
   color: #0f172a;
   font-family: Arial, Helvetica, sans-serif;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Consistent 52px desktop side gutters across all public sections and pages */
+.site-container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .site-container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-container {
+    padding-left: 52px;
+    padding-right: 52px;
+  }
 }
 
 /* Ensure caret / text cursor is always dark and never invisible/white across all themes */
@@ -37,6 +90,29 @@ textarea,
   font-size: 1rem;
   caret-color: #0f172a !important;
   color-scheme: light !important;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose-content img,
+.prose-content video,
+.prose-content iframe {
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  .prose-content h1 {
+    font-size: 1.5rem !important;
+  }
+  .prose-content h2 {
+    font-size: 1.25rem !important;
+  }
+  .prose-content th,
+  .prose-content td {
+    padding: 0.6rem 0.75rem !important;
+    font-size: 0.875rem !important;
+  }
 }
 
 .editor-content:empty:before {

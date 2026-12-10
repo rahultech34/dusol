@@ -43,7 +43,7 @@ export function WhyChooseSection({ data }: WhyChooseSectionProps) {
 
   return (
     <section className="py-14 sm:py-16 lg:py-20 bg-white border-b border-slate-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="site-container">
         {/* Section Heading */}
         <div className="text-center max-w-4xl mx-auto mb-8 sm:mb-10">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#652a7c] tracking-tight leading-tight">
@@ -52,14 +52,14 @@ export function WhyChooseSection({ data }: WhyChooseSectionProps) {
         </div>
 
         {/* Content Paragraphs */}
-        <div className="max-w-5xl mx-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed text-justify sm:text-left">
+        <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed text-justify sm:text-left">
           {paragraphs.map((p, idx) => (
             <p key={idx}>{p}</p>
           ))}
         </div>
 
         {/* Features 2-Column Grid with Center Divider */}
-        <div className="mt-12 sm:mt-14 max-w-5xl mx-auto">
+        <div className="mt-12 sm:mt-14">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 relative">
             {/* Center Cyan Vertical Divider (Desktop) */}
             <div className="hidden md:block absolute left-1/2 top-2 bottom-2 w-[2.5px] bg-[#30aee4] -translate-x-1/2 rounded-full" />

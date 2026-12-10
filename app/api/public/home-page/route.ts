@@ -11,10 +11,10 @@ export async function GET() {
         "Cache-Control": "public, s-maxage=30, stale-while-revalidate=59",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[GET /api/public/home-page] Error:", error);
     return NextResponse.json(
-      { error: error.message || String(error) },
+      { error: error instanceof Error ? error.message : String(error) },
       { status: 500 }
     );
   }

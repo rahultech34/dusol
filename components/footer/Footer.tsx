@@ -12,7 +12,6 @@ import {
   ArrowRight,
   ShieldCheck,
   Award,
-  Sparkles,
   CheckCircle2,
 } from "lucide-react";
 import { useAdmissionModal } from "@/components/admission/AdmissionModalContext";
@@ -34,12 +33,9 @@ export function Footer() {
 
       {/* Pre-Footer Action Banner */}
       <div className="border-b border-slate-800/80 bg-gradient-to-r from-slate-950 via-[#652a7c]/15 to-slate-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="site-container py-8 sm:py-10">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6 bg-slate-900/60 border border-slate-800 p-6 sm:p-8 rounded-2xl backdrop-blur-md shadow-xl">
             <div className="flex items-center gap-4 text-center sm:text-left">
-              <div className="w-12 h-12 rounded-xl bg-[#652a7c]/20 border border-[#652a7c]/30 text-purple-300 flex items-center justify-center shrink-0 hidden sm:flex">
-                <Sparkles className="w-6 h-6" />
-              </div>
               <div>
                 <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">
                   Planning Admission for DU SOL Session 2026-27?
@@ -73,7 +69,7 @@ export function Footer() {
       </div>
 
       {/* Main Footer Directory Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12 relative z-10">
+      <div className="site-container pt-12 sm:pt-16 pb-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
           {/* Column 1: Brand & Legacy (4 Cols) */}
           <div className="lg:col-span-4 flex flex-col justify-between space-y-5">
@@ -137,28 +133,33 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <Link href="/courses/distance-ba" className="hover:text-white transition-colors">
+                <Link href="/distance-ba-from-dusol" className="hover:text-white transition-colors">
                   B.A. Programme
                 </Link>
               </li>
               <li>
-                <Link href="/courses/distance-bcom" className="hover:text-white transition-colors">
+                <Link href="/distance-bcom-from-dusol" className="hover:text-white transition-colors">
                   B.Com (Prog & Hons)
                 </Link>
               </li>
               <li>
-                <Link href="/courses/distance-bms" className="hover:text-white transition-colors">
+                <Link href="/distance-bms-from-dusol" className="hover:text-white transition-colors">
                   BMS (Management Studies)
                 </Link>
               </li>
               <li>
-                <Link href="/courses/distance-bba" className="hover:text-white transition-colors">
+                <Link href="/distance-bba-from-dusol" className="hover:text-white transition-colors">
                   BBA in Financial Analysis
                 </Link>
               </li>
               <li>
-                <Link href="/courses/distance-blis" className="hover:text-white transition-colors">
+                <Link href="/distance-blis-from-dusol" className="hover:text-white transition-colors">
                   BLIS (Library Science)
+                </Link>
+              </li>
+              <li>
+                <Link href="/online-btech-from-dusol" className="hover:text-white transition-colors">
+                  B.Tech (Engineering)
                 </Link>
               </li>
               <li>
@@ -178,32 +179,32 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <Link href="/courses/distance-mba" className="hover:text-white transition-colors">
+                <Link href="/distance-mba-from-dusol" className="hover:text-white transition-colors">
                   Distance MBA
                 </Link>
               </li>
               <li>
-                <Link href="/courses/distance-mcom" className="hover:text-white transition-colors">
+                <Link href="/distance-mcom-from-dusol" className="hover:text-white transition-colors">
                   M.Com (Commerce)
                 </Link>
               </li>
               <li>
-                <Link href="/courses/distance-ma" className="hover:text-white transition-colors">
+                <Link href="/distance-ma-from-dusol" className="hover:text-white transition-colors">
                   M.A. History / Pol. Science
                 </Link>
               </li>
               <li>
-                <Link href="/courses/distance-ma" className="hover:text-white transition-colors">
-                  M.A. Hindi / Sanskrit
-                </Link>
-              </li>
-              <li>
-                <Link href="/courses/distance-mlis" className="hover:text-white transition-colors">
+                <Link href="/distance-mlis-from-dusol" className="hover:text-white transition-colors">
                   MLIS (Master in Library)
                 </Link>
               </li>
               <li>
-                <Link href="/courses/mba" className="hover:text-white transition-colors">
+                <Link href="/online-mjmc-from-dusol" className="hover:text-white transition-colors">
+                  MJMC (Mass Communication)
+                </Link>
+              </li>
+              <li>
+                <Link href="/mba" className="hover:text-white transition-colors">
                   MBA Specializations
                 </Link>
               </li>
@@ -223,28 +224,43 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
               <li>
-                <Link href="/student-zone/admission" className="hover:text-white transition-colors">
+                <Link href="/dusol-admission" className="hover:text-white transition-colors">
                   Admission Details
                 </Link>
               </li>
               <li>
-                <Link href="/student-zone/courses-fees" className="hover:text-white transition-colors">
+                <Link href="/dusol-courses-fees" className="hover:text-white transition-colors">
                   Fee Structure
                 </Link>
               </li>
               <li>
-                <Link href="/student-zone/hall-ticket" className="hover:text-white transition-colors">
+                <Link href="/dusol-hall-ticket" className="hover:text-white transition-colors">
                   Admit Card / Hall Ticket
                 </Link>
               </li>
               <li>
-                <Link href="/student-zone/study-material" className="hover:text-white transition-colors">
+                <Link href="/du-sol-distance-study-material" className="hover:text-white transition-colors">
                   Study Materials
                 </Link>
               </li>
               <li>
-                <Link href="/student-zone/result" className="hover:text-white transition-colors">
+                <Link href="/dusol-result" className="hover:text-white transition-colors">
                   Examination Results
+                </Link>
+              </li>
+              <li>
+                <Link href="/dusol-library" className="hover:text-white transition-colors">
+                  DU SOL Library
+                </Link>
+              </li>
+              <li>
+                <Link href="/du-sol-assignment-status" className="hover:text-white transition-colors">
+                  Assignment Status
+                </Link>
+              </li>
+              <li>
+                <Link href="/news" className="hover:text-white transition-colors">
+                  Latest News &amp; Notices
                 </Link>
               </li>
               <li>
@@ -315,7 +331,7 @@ export function Footer() {
 
       {/* Bottom Legal Disclaimer Bar */}
       <div className="border-t border-slate-900 bg-black/50 py-5 text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           <p className="text-[11px] leading-relaxed text-slate-400 text-justify sm:text-left">
             <strong className="text-slate-300 font-semibold">Important Disclaimer: </strong>
             This web portal is an independent academic counseling and information service operated in partnership with Edukyu to assist prospective students with admissions, curriculum details, and academic guidance. &quot;University of Delhi&quot; and &quot;DU SOL&quot; are registered university entities. All formal enrollments, registration IDs, examinations, and official fee receipts are directly administered through the official Delhi University SOL portal.{" "}

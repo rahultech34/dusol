@@ -1,13 +1,38 @@
-import { getDb } from "./firebase-admin";
+import { getDb, getFirebaseProjectId } from "./firebase-admin";
 import type { Query, QueryDocumentSnapshot } from "firebase-admin/firestore";
-import { Blog, Program, Category, MediaItem, StudentZoneItem, DashboardStats, Lead } from "./types";
-import { HomePageContent } from "./home-page-types";
+import fs from "fs/promises";
+import path from "path";
+import {
+  Blog,
+  NewsArticle,
+  Program,
+  Category,
+  StudentZoneItem,
+  DashboardStats,
+  Lead,
+  SiteSettings,
+  MediaItem,
+} from "./types";
+import {
+  sanitizePublicHtml,
+  sanitizeSafeUrl,
+  sanitizeSchemaMarkup,
+} from "./sanitize";
+import { slugify as cleanSlugify } from "./slug";
 import {
   getDefaultPrograms,
   getDefaultProgramBySlug,
   getDefaultProgramById,
   ACRONYM_MAP,
 } from "./default-programs";
+import {
+  getDefaultStudentZoneItems,
+  getDefaultStudentZoneItemBySlug,
+} from "./default-student-zone";
+import {
+  getCanonicalStudentZoneSlug,
+  getStudentZoneCandidateSlugs,
+} from "./url-mappings";
 import slugify from "slugify";
 async function ensureDynamic() {
   // standard dynamic lifecycle
@@ -25,11 +50,12 @@ export function generateSlug(text: string): string {
 let lastQuotaWarningTime = 0;
 const QUOTA_WARNING_COOLDOWN_MS = 60 * 1000;
 
-export function handleFirestoreError(context: string, error: any) {
+export function handleFirestoreError(context: string, error: unknown) {
+  const errObj = error as { code?: number; message?: string; details?: string } | null;
   const isQuotaExceeded =
-    error?.code === 8 ||
-    error?.message?.includes("RESOURCE_EXHAUSTED") ||
-    error?.details?.includes("Quota exceeded");
+    errObj?.code === 8 ||
+    errObj?.message?.includes("RESOURCE_EXHAUSTED") ||
+    errObj?.details?.includes("Quota exceeded");
 
   if (isQuotaExceeded) {
     const now = Date.now();
@@ -44,124 +70,145 @@ export function handleFirestoreError(context: string, error: any) {
   }
 }
 
-// ---------------- BLOGS ----------------
+// ---------------- BLOGS & NEWS ----------------
 
-export async function getAllBlogs(onlyPublished = false): Promise<Blog[]> {
+function docToArticle(docId: string, data: Record<string, unknown>, defaultAuthor = "DU SOL Editorial Team"): Blog {
+  const coverImage = sanitizeSafeUrl((data.coverImage as string) || (data.featuredImage as string) || "") || "";
+  const featuredImage = sanitizeSafeUrl((data.featuredImage as string) || (data.coverImage as string) || "") || "";
+  const seoTitle = (data.metaTitle as string) || (data.seoTitle as string) || undefined;
+  const seoDescription = (data.metaDescription as string) || (data.seoDescription as string) || undefined;
+  const seoKeywords = (data.metaKeywords as string) || (data.seoKeywords as string) || undefined;
+
+  return {
+    id: docId,
+    title: (data.title as string) || "",
+    slug: (data.slug as string) || docId,
+    excerpt: (data.excerpt as string) || "",
+    content: (data.content as string) || "",
+    sections: Array.isArray(data.sections) ? (data.sections as Blog["sections"]) : undefined,
+    featuredImage,
+    coverImage,
+    coverImageAlt: (data.coverImageAlt as string) || "",
+    headerBgImage: sanitizeSafeUrl(data.headerBgImage as string) || "",
+    headerBgAlt: (data.headerBgAlt as string) || "",
+    headerFgImage: sanitizeSafeUrl(data.headerFgImage as string) || "",
+    headerFgAlt: (data.headerFgAlt as string) || "",
+    contentImages: Array.isArray(data.contentImages) ? (data.contentImages as Blog["contentImages"]) : [],
+    youtubeVideos: Array.isArray(data.youtubeVideos) ? (data.youtubeVideos as Blog["youtubeVideos"]) : [],
+    uploadedVideos: Array.isArray(data.uploadedVideos) ? (data.uploadedVideos as Blog["uploadedVideos"]) : [],
+    faqs: Array.isArray(data.faqs) ? (data.faqs as Blog["faqs"]) : [],
+    customFormHtml: (data.customFormHtml as string) || "",
+    googleFormUrl: sanitizeSafeUrl(data.googleFormUrl as string) || "",
+    author: (data.author as string) || defaultAuthor,
+    category: (data.category as string) || "General",
+    readTime: (data.readTime as string) || undefined,
+    tags: Array.isArray(data.tags) ? (data.tags as string[]) : [],
+    status: (data.status as Blog["status"]) || (data.isPublished === false ? "draft" : "published"),
+    displayOrder:
+      typeof data.displayOrder === "number" && Number.isFinite(data.displayOrder)
+        ? data.displayOrder
+        : undefined,
+    scheduledDate: data.scheduledDate as string | undefined,
+    publishedAt: (data.publishedAt as string) || (data.createdAt as string),
+    createdAt: (data.createdAt as string) || new Date().toISOString(),
+    updatedAt: (data.updatedAt as string) || new Date().toISOString(),
+    seoTitle,
+    seoDescription,
+    seoKeywords,
+    metaTitle: seoTitle,
+    metaDescription: seoDescription,
+    metaKeywords: seoKeywords,
+    canonicalUrl: sanitizeSafeUrl(data.canonicalUrl as string) || "",
+    redirectType:
+      data.redirectType === "301" || data.redirectType === "302" ? data.redirectType : "none",
+    redirectUrl: sanitizeSafeUrl(data.redirectUrl as string) || "",
+    urlRedirects: Array.isArray(data.urlRedirects) ? (data.urlRedirects as Blog["urlRedirects"]) : [],
+    ogImage: (data.ogImage as string) || coverImage || undefined,
+    schemaMarkup: (data.schemaMarkup as string) || (data.schema as string) || "",
+  };
+}
+
+function sortArticles(list: Blog[]): Blog[] {
+  return [...list].sort((a, b) => {
+    const aHasOrder = typeof a.displayOrder === "number" && Number.isFinite(a.displayOrder);
+    const bHasOrder = typeof b.displayOrder === "number" && Number.isFinite(b.displayOrder);
+    if (aHasOrder && bHasOrder && a.displayOrder !== b.displayOrder) {
+      return (a.displayOrder as number) - (b.displayOrder as number);
+    }
+    if (aHasOrder !== bHasOrder) {
+      return aHasOrder ? -1 : 1;
+    }
+    return new Date(b.createdAt || b.updatedAt).getTime() - new Date(a.createdAt || a.updatedAt).getTime();
+  });
+}
+
+async function getAllFromArticleCollection(
+  collectionName: "blogs" | "news",
+  onlyPublished = false
+): Promise<Blog[]> {
   await ensureDynamic();
   const db = getDb();
   if (!db) return [];
   try {
-    let query: Query = db.collection("blogs");
+    let query: Query = db.collection(collectionName);
     if (onlyPublished) {
       query = query.where("status", "==", "published");
     }
     const snapshot = await query.get();
-    const blogs: Blog[] = [];
+    const list: Blog[] = [];
 
     snapshot.forEach((doc: QueryDocumentSnapshot) => {
-      const data = doc.data();
-      blogs.push({
-        id: doc.id,
-        title: data.title || "",
-        slug: data.slug || doc.id,
-        excerpt: data.excerpt || "",
-        content: data.content || "",
-        featuredImage: data.featuredImage || "",
-        author: data.author || "DU SOL Editorial Team",
-        category: data.category || "General",
-        tags: Array.isArray(data.tags) ? data.tags : [],
-        status: data.status || (data.isPublished === false ? "draft" : "published"),
-        scheduledDate: data.scheduledDate,
-        publishedAt: data.publishedAt || data.createdAt,
-        createdAt: data.createdAt || new Date().toISOString(),
-        updatedAt: data.updatedAt || new Date().toISOString(),
-        seoTitle: data.seoTitle,
-        seoDescription: data.seoDescription,
-        seoKeywords: data.seoKeywords,
-        ogImage: data.ogImage,
-        schemaMarkup: data.schemaMarkup || data.schema || "",
-      });
+      list.push(docToArticle(doc.id, doc.data()));
     });
 
-    // Sort by createdAt descending
-    blogs.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-
-    return blogs;
+    return sortArticles(list);
   } catch (error) {
-    handleFirestoreError("getAllBlogs", error);
+    handleFirestoreError(`getAll${collectionName}`, error);
     return [];
   }
 }
 
-export async function getBlogById(id: string): Promise<Blog | null> {
+async function getArticleByIdFromCollection(
+  collectionName: "blogs" | "news",
+  id: string
+): Promise<Blog | null> {
   await ensureDynamic();
   const db = getDb();
   if (!db) return null;
   try {
-    const doc = await db.collection("blogs").doc(id).get();
-    if (!doc.exists) return null;
-    const data = doc.data()!;
-    return {
-      id: doc.id,
-      title: data.title || "",
-      slug: data.slug || doc.id,
-      excerpt: data.excerpt || "",
-      content: data.content || "",
-      featuredImage: data.featuredImage || "",
-      author: data.author || "DU SOL Editorial Team",
-      category: data.category || "General",
-      tags: Array.isArray(data.tags) ? data.tags : [],
-      status: data.status || "draft",
-      scheduledDate: data.scheduledDate,
-      publishedAt: data.publishedAt,
-      createdAt: data.createdAt || new Date().toISOString(),
-      updatedAt: data.updatedAt || new Date().toISOString(),
-      seoTitle: data.seoTitle,
-      seoDescription: data.seoDescription,
-      seoKeywords: data.seoKeywords,
-      ogImage: data.ogImage,
-      schemaMarkup: data.schemaMarkup || data.schema || "",
-    };
+    const doc = await db.collection(collectionName).doc(id).get();
+    if (doc.exists) {
+      return docToArticle(doc.id, doc.data()!);
+    }
+    const slugSnap = await db.collection(collectionName).where("slug", "==", id).limit(1).get();
+    if (!slugSnap.empty) {
+      const found = slugSnap.docs[0];
+      return docToArticle(found.id, found.data());
+    }
+    return null;
   } catch (error) {
-    console.error("[getBlogById] Error:", error);
+    console.error(`[get${collectionName}ById] Error:`, error);
     return null;
   }
 }
 
-export async function getBlogBySlug(slug: string, allowDraft = false): Promise<Blog | null> {
+async function getArticleBySlugFromCollection(
+  collectionName: "blogs" | "news",
+  slug: string,
+  allowDraft = false
+): Promise<Blog | null> {
   await ensureDynamic();
   const db = getDb();
   if (!db) return null;
   try {
-    const snapshot = await db.collection("blogs").where("slug", "==", slug).limit(1).get();
+    const clean = slug.toLowerCase().trim();
+    const snapshot = await db.collection(collectionName).where("slug", "==", clean).limit(1).get();
     if (snapshot.empty) {
-      // Also attempt looking up by doc ID
-      const byId = await db.collection("blogs").doc(slug).get();
+      const byId = await db.collection(collectionName).doc(slug).get();
       if (!byId.exists) return null;
       const data = byId.data()!;
       if (!allowDraft && data.status !== "published" && data.isPublished === false) return null;
-      return {
-        id: byId.id,
-        title: data.title || "",
-        slug: data.slug || byId.id,
-        excerpt: data.excerpt || "",
-        content: data.content || "",
-        featuredImage: data.featuredImage || "",
-        author: data.author || "DU SOL Editorial Team",
-        category: data.category || "General",
-        tags: Array.isArray(data.tags) ? data.tags : [],
-        status: data.status || "published",
-        scheduledDate: data.scheduledDate,
-        publishedAt: data.publishedAt || data.createdAt,
-        createdAt: data.createdAt || new Date().toISOString(),
-        updatedAt: data.updatedAt || new Date().toISOString(),
-        seoTitle: data.seoTitle,
-        seoDescription: data.seoDescription,
-        seoKeywords: data.seoKeywords,
-        ogImage: data.ogImage,
-      };
+      return docToArticle(byId.id, data);
     }
 
     const doc = snapshot.docs[0];
@@ -170,69 +217,235 @@ export async function getBlogBySlug(slug: string, allowDraft = false): Promise<B
       return null;
     }
 
-    return {
-      id: doc.id,
-      title: data.title || "",
-      slug: data.slug || doc.id,
-      excerpt: data.excerpt || "",
-      content: data.content || "",
-      featuredImage: data.featuredImage || "",
-      author: data.author || "DU SOL Editorial Team",
-      category: data.category || "General",
-      tags: Array.isArray(data.tags) ? data.tags : [],
-      status: data.status || "published",
-      scheduledDate: data.scheduledDate,
-      publishedAt: data.publishedAt || data.createdAt,
-      createdAt: data.createdAt || new Date().toISOString(),
-      updatedAt: data.updatedAt || new Date().toISOString(),
-      seoTitle: data.seoTitle,
-      seoDescription: data.seoDescription,
-      seoKeywords: data.seoKeywords,
-      ogImage: data.ogImage,
-      schemaMarkup: data.schemaMarkup || data.schema || "",
-    };
+    return docToArticle(doc.id, data);
   } catch (error) {
-    console.error("[getBlogBySlug] Error:", error);
+    console.error(`[get${collectionName}BySlug] Error:`, error);
     return null;
   }
+}
+
+async function getArticleRedirectFromCollection(
+  collectionName: "blogs" | "news",
+  prefix: "blogs" | "news",
+  slug: string
+): Promise<{ to: string; type: "301" | "302" } | null> {
+  const all = await getAllFromArticleCollection(collectionName, false);
+  const cleanSlug = slug.toLowerCase().trim().replace(/^\/+|\/+$/g, "");
+  const cleanWithPrefix = `${prefix}/${cleanSlug}`;
+
+  for (const item of all) {
+    if (!Array.isArray(item.urlRedirects)) continue;
+    for (const rule of item.urlRedirects) {
+      const fromNorm = (rule.from || "").toLowerCase().trim().replace(/^\/+|\/+$/g, "");
+      if (!fromNorm || !rule.to?.trim()) continue;
+      if (fromNorm === cleanSlug || fromNorm === cleanWithPrefix) {
+        const rawTo = rule.to.trim();
+        const safeTo = rawTo.startsWith("http")
+          ? sanitizeSafeUrl(rawTo)
+          : rawTo.startsWith("/")
+            ? rawTo
+            : `/${prefix}/${cleanSlugify(rawTo)}`;
+        if (safeTo) {
+          return {
+            to: safeTo,
+            type: item.redirectType === "302" ? "302" : "301",
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+async function saveArticleToCollection(
+  collectionName: "blogs" | "news",
+  articleData: Partial<Blog> & { title: string },
+  id?: string
+): Promise<{ success: boolean; id?: string; slug?: string; error?: string }> {
+  const db = getDb();
+  if (!db) return { success: false, error: "Database not connected" };
+
+  try {
+    const slug = articleData.slug ? generateSlug(articleData.slug) : generateSlug(articleData.title);
+    if (!slug) {
+      return { success: false, error: "A valid URL slug is required." };
+    }
+
+    const slugQuery = await db.collection(collectionName).where("slug", "==", slug).get();
+    const existingWithSlug = slugQuery.docs.find((d) => (id ? d.id !== id : true));
+    if (existingWithSlug) {
+      return {
+        success: false,
+        error: `An item with slug '${slug}' already exists. Please choose a different title or slug.`,
+      };
+    }
+
+    const now = new Date().toISOString();
+    const docId = id || slug || db.collection(collectionName).doc().id;
+    const existingDoc = id ? await db.collection(collectionName).doc(id).get() : null;
+    const existingData = existingDoc?.exists ? existingDoc.data() : null;
+
+    const resolvedCover =
+      sanitizeSafeUrl(articleData.coverImage || articleData.featuredImage || "") || "";
+    const resolvedMetaTitle = (articleData.metaTitle || articleData.seoTitle || articleData.title).trim();
+    const resolvedMetaDesc = (articleData.metaDescription || articleData.seoDescription || articleData.excerpt || "").trim();
+    const resolvedMetaKeywords = (articleData.metaKeywords || articleData.seoKeywords || "").trim();
+
+    const parsedOrder =
+      articleData.displayOrder !== undefined &&
+      articleData.displayOrder !== null &&
+      String(articleData.displayOrder).trim() !== "" &&
+      Number.isFinite(Number(articleData.displayOrder))
+        ? Number(articleData.displayOrder)
+        : undefined;
+
+    const sanitizedSections = Array.isArray(articleData.sections)
+      ? articleData.sections.map((s) => ({
+          id: s.id,
+          content: s.content ? sanitizePublicHtml(s.content) : "",
+          spacing: Number.isFinite(Number(s.spacing)) ? Number(s.spacing) : 64,
+          innerSpacing: Number.isFinite(Number(s.innerSpacing)) ? Number(s.innerSpacing) : 16,
+        }))
+      : undefined;
+
+    const sanitizedContent = articleData.content
+      ? sanitizePublicHtml(articleData.content)
+      : "";
+
+    const dataToSave: Record<string, unknown> = {
+      title: articleData.title.trim(),
+      slug,
+      excerpt: (articleData.excerpt || "").trim(),
+      content: sanitizedContent,
+      ...(sanitizedSections ? { sections: sanitizedSections } : {}),
+      featuredImage: resolvedCover,
+      coverImage: resolvedCover,
+      coverImageAlt: (articleData.coverImageAlt || "").trim(),
+      headerBgImage: sanitizeSafeUrl(articleData.headerBgImage || "") || "",
+      headerBgAlt: (articleData.headerBgAlt || "").trim(),
+      headerFgImage: sanitizeSafeUrl(articleData.headerFgImage || "") || "",
+      headerFgAlt: (articleData.headerFgAlt || "").trim(),
+      contentImages: Array.isArray(articleData.contentImages)
+        ? articleData.contentImages
+            .map((img) => ({
+              ...(img.id ? { id: img.id } : {}),
+              url: sanitizeSafeUrl(img.url) || "",
+              alt: img.alt?.trim() || "",
+            }))
+            .filter((img) => Boolean(img.url))
+        : [],
+      youtubeVideos: Array.isArray(articleData.youtubeVideos)
+        ? articleData.youtubeVideos
+            .map((v) => ({
+              ...(v.id ? { id: v.id } : {}),
+              url: sanitizeSafeUrl(v.url) || "",
+              title: v.title?.trim() || "",
+            }))
+            .filter((v) => Boolean(v.url))
+        : [],
+      uploadedVideos: Array.isArray(articleData.uploadedVideos)
+        ? articleData.uploadedVideos
+            .map((v) => ({
+              ...(v.id ? { id: v.id } : {}),
+              url: sanitizeSafeUrl(v.url) || "",
+              alt: v.alt?.trim() || "",
+              ...(v.name ? { name: v.name } : {}),
+              ...(v.mimeType ? { mimeType: v.mimeType } : {}),
+            }))
+            .filter((v) => Boolean(v.url))
+        : [],
+      faqs: Array.isArray(articleData.faqs)
+        ? articleData.faqs
+            .map((f) => ({
+              question: f.question?.trim() || "",
+              answer: f.answer?.trim() || "",
+            }))
+            .filter((f) => Boolean(f.question && f.answer))
+        : [],
+      customFormHtml: articleData.customFormHtml
+        ? sanitizePublicHtml(articleData.customFormHtml)
+        : "",
+      googleFormUrl: sanitizeSafeUrl(articleData.googleFormUrl || "") || "",
+      author: (articleData.author || "DU SOL Editorial Team").trim(),
+      category: (articleData.category || "Admissions").trim(),
+      readTime: (articleData.readTime || "").trim(),
+      tags: Array.isArray(articleData.tags) ? articleData.tags.filter(Boolean) : [],
+      status: articleData.status || "published",
+      scheduledDate: articleData.status === "scheduled" ? articleData.scheduledDate || null : null,
+      seoTitle: resolvedMetaTitle,
+      seoDescription: resolvedMetaDesc,
+      seoKeywords: resolvedMetaKeywords,
+      metaTitle: resolvedMetaTitle,
+      metaDescription: resolvedMetaDesc,
+      metaKeywords: resolvedMetaKeywords,
+      canonicalUrl: sanitizeSafeUrl(articleData.canonicalUrl || "") || "",
+      redirectType:
+        articleData.redirectType === "301" || articleData.redirectType === "302"
+          ? articleData.redirectType
+          : "none",
+      redirectUrl:
+        articleData.redirectType === "301" || articleData.redirectType === "302"
+          ? sanitizeSafeUrl(articleData.redirectUrl || "") || ""
+          : "",
+      urlRedirects: Array.isArray(articleData.urlRedirects)
+        ? articleData.urlRedirects
+            .map((r) => ({
+              from: r.from?.trim() || "",
+              to: r.to?.trim() || "",
+            }))
+            .filter((r) => Boolean(r.from && r.to))
+        : [],
+      ogImage: resolvedCover || articleData.ogImage || "",
+      schemaMarkup: articleData.schemaMarkup
+        ? sanitizeSchemaMarkup(articleData.schemaMarkup) || articleData.schemaMarkup
+        : "",
+      updatedAt: now,
+      createdAt: articleData.createdAt || existingData?.createdAt || now,
+      publishedAt:
+        articleData.status === "published"
+          ? articleData.publishedAt || existingData?.publishedAt || now
+          : articleData.publishedAt || existingData?.publishedAt || null,
+      isPublished: articleData.status === "published",
+    };
+
+    if (parsedOrder !== undefined) {
+      dataToSave.displayOrder = parsedOrder;
+    }
+
+    await db.collection(collectionName).doc(docId).set(dataToSave, { merge: true });
+    return { success: true, id: docId, slug };
+  } catch (error: unknown) {
+    console.error(`[save${collectionName}] Error:`, error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : `Failed to save ${collectionName} item`,
+    };
+  }
+}
+
+export async function getAllBlogs(onlyPublished = false): Promise<Blog[]> {
+  return getAllFromArticleCollection("blogs", onlyPublished);
+}
+
+export async function getBlogById(id: string): Promise<Blog | null> {
+  return getArticleByIdFromCollection("blogs", id);
+}
+
+export async function getBlogBySlug(slug: string, allowDraft = false): Promise<Blog | null> {
+  return getArticleBySlugFromCollection("blogs", slug, allowDraft);
+}
+
+export async function getBlogRedirectBySlug(
+  slug: string
+): Promise<{ to: string; type: "301" | "302" } | null> {
+  return getArticleRedirectFromCollection("blogs", "blogs", slug);
 }
 
 export async function saveBlog(
   blogData: Partial<Blog> & { title: string },
   id?: string
-): Promise<{ success: boolean; id?: string; error?: string }> {
-  const db = getDb();
-  if (!db) return { success: false, error: "Database not connected" };
-
-  try {
-    const slug = blogData.slug ? generateSlug(blogData.slug) : generateSlug(blogData.title);
-
-    // Validate slug uniqueness
-    const slugQuery = await db.collection("blogs").where("slug", "==", slug).get();
-    const existingWithSlug = slugQuery.docs.find((d: any) => (id ? d.id !== id : true));
-    if (existingWithSlug) {
-      return { success: false, error: `A blog with slug '${slug}' already exists. Please choose a different title or slug.` };
-    }
-
-    const now = new Date().toISOString();
-    const docId = id || slug || db.collection("blogs").doc().id;
-
-    const dataToSave = {
-      ...blogData,
-      slug,
-      schemaMarkup: typeof blogData.schemaMarkup === "string" ? blogData.schemaMarkup : (blogData.schemaMarkup || ""),
-      updatedAt: now,
-      createdAt: blogData.createdAt || now,
-      publishedAt: blogData.status === "published" ? blogData.publishedAt || now : blogData.publishedAt || null,
-      isPublished: blogData.status === "published",
-    };
-
-    await db.collection("blogs").doc(docId).set(dataToSave, { merge: true });
-    return { success: true, id: docId };
-  } catch (error: any) {
-    console.error("[saveBlog] Error:", error);
-    return { success: false, error: error.message || "Failed to save blog" };
-  }
+): Promise<{ success: boolean; id?: string; slug?: string; error?: string }> {
+  return saveArticleToCollection("blogs", blogData, id);
 }
 
 export async function deleteBlog(id: string): Promise<{ success: boolean; error?: string }> {
@@ -241,8 +454,46 @@ export async function deleteBlog(id: string): Promise<{ success: boolean; error?
   try {
     await db.collection("blogs").doc(id).delete();
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to delete blog" };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to delete blog" };
+  }
+}
+
+// ---------------- NEWS ----------------
+
+export async function getAllNews(onlyPublished = false): Promise<NewsArticle[]> {
+  return getAllFromArticleCollection("news", onlyPublished);
+}
+
+export async function getNewsById(id: string): Promise<NewsArticle | null> {
+  return getArticleByIdFromCollection("news", id);
+}
+
+export async function getNewsBySlug(slug: string, allowDraft = false): Promise<NewsArticle | null> {
+  return getArticleBySlugFromCollection("news", slug, allowDraft);
+}
+
+export async function getNewsRedirectBySlug(
+  slug: string
+): Promise<{ to: string; type: "301" | "302" } | null> {
+  return getArticleRedirectFromCollection("news", "news", slug);
+}
+
+export async function saveNews(
+  newsData: Partial<NewsArticle> & { title: string },
+  id?: string
+): Promise<{ success: boolean; id?: string; slug?: string; error?: string }> {
+  return saveArticleToCollection("news", newsData, id);
+}
+
+export async function deleteNews(id: string): Promise<{ success: boolean; error?: string }> {
+  const db = getDb();
+  if (!db) return { success: false, error: "Database not connected" };
+  try {
+    await db.collection("news").doc(id).delete();
+    return { success: true };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to delete news" };
   }
 }
 
@@ -254,29 +505,29 @@ function getProgramCollectionName(type: "ug" | "pg" | "mba"): string {
   return "mbaSpecializations";
 }
 
-function docToProgram(docId: string, data: any, type: "ug" | "pg" | "mba"): Program {
+function docToProgram(docId: string, data: Record<string, unknown>, type: "ug" | "pg" | "mba"): Program {
   return {
     id: docId,
-    name: data.name || "",
-    slug: data.slug || docId,
+    name: (data.name as string) || "",
+    slug: (data.slug as string) || docId,
     type,
-    degree: data.degree || "",
-    duration: data.duration || "",
-    overview: data.overview || "",
-    description: data.description || "",
-    eligibility: data.eligibility || "",
-    admissionProcess: data.admissionProcess || "",
-    curriculum: Array.isArray(data.curriculum) ? data.curriculum : [],
-    fees: Array.isArray(data.fees) ? data.fees : [],
-    careerOpportunities: Array.isArray(data.careerOpportunities) ? data.careerOpportunities : [],
-    featuredImage: data.featuredImage || "",
-    content: data.content || "",
-    faqs: Array.isArray(data.faqs) ? data.faqs : [],
-    status: data.status || "published",
-    seoTitle: data.seoTitle,
-    seoDescription: data.seoDescription,
-    createdAt: data.createdAt || new Date().toISOString(),
-    updatedAt: data.updatedAt || new Date().toISOString(),
+    degree: (data.degree as string) || "",
+    duration: (data.duration as string) || "",
+    overview: (data.overview as string) || "",
+    description: (data.description as string) || "",
+    eligibility: (data.eligibility as string) || "",
+    admissionProcess: (data.admissionProcess as string) || "",
+    curriculum: Array.isArray(data.curriculum) ? (data.curriculum as Program["curriculum"]) : [],
+    fees: Array.isArray(data.fees) ? (data.fees as Program["fees"]) : [],
+    careerOpportunities: Array.isArray(data.careerOpportunities) ? (data.careerOpportunities as string[]) : [],
+    featuredImage: (data.featuredImage as string) || "",
+    content: (data.content as string) || "",
+    faqs: Array.isArray(data.faqs) ? (data.faqs as Program["faqs"]) : [],
+    status: (data.status as Program["status"]) || "published",
+    seoTitle: data.seoTitle as string | undefined,
+    seoDescription: data.seoDescription as string | undefined,
+    createdAt: (data.createdAt as string) || new Date().toISOString(),
+    updatedAt: (data.updatedAt as string) || new Date().toISOString(),
   };
 }
 
@@ -291,8 +542,10 @@ export function getCandidateSlugs(slug: string): string[] {
   const mapped = ACRONYM_MAP[clean];
   if (mapped) set.add(mapped);
 
-  // 2. Stripped prefixes (distance-, online-, mba-)
-  const stripped = clean.replace(/^(distance-|online-|mba-)/, "");
+  // 2. Stripped prefixes/suffixes (distance-, online-, mba-, dusol-, -from-dusol)
+  const stripped = clean
+    .replace(/^(distance-|online-|mba-|dusol-)/, "")
+    .replace(/-from-dusol$/, "");
   if (stripped && stripped !== clean) {
     set.add(stripped);
     const strippedMapped = ACRONYM_MAP[stripped];
@@ -475,7 +728,7 @@ export async function saveProgram(
 
     // Validate slug uniqueness
     const slugQuery = await db.collection(collName).where("slug", "==", slug).get();
-    const existing = slugQuery.docs.find((d: any) => (id ? d.id !== id : true));
+    const existing = slugQuery.docs.find((d) => (id ? d.id !== id : true));
     if (existing) {
       return { success: false, error: `A ${type.toUpperCase()} program with slug '${slug}' already exists.` };
     }
@@ -493,9 +746,9 @@ export async function saveProgram(
 
     await db.collection(collName).doc(docId).set(dataToSave, { merge: true });
     return { success: true, id: docId };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(`[saveProgram] Error for ${type}:`, error);
-    return { success: false, error: error.message || "Failed to save program" };
+    return { success: false, error: error instanceof Error ? error.message : "Failed to save program" };
   }
 }
 
@@ -506,8 +759,8 @@ export async function deleteProgram(type: "ug" | "pg" | "mba", id: string): Prom
   try {
     await db.collection(collName).doc(id).delete();
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to delete program" };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to delete program" };
   }
 }
 
@@ -516,7 +769,7 @@ export async function deleteProgram(type: "ug" | "pg" | "mba", id: string): Prom
 export async function getAllStudentZoneItems(onlyPublished = false): Promise<StudentZoneItem[]> {
   await ensureDynamic();
   const db = getDb();
-  if (!db) return [];
+  if (!db) return getDefaultStudentZoneItems();
 
   try {
     let query: Query = db.collection("studentZone");
@@ -525,10 +778,11 @@ export async function getAllStudentZoneItems(onlyPublished = false): Promise<Stu
     }
     const snapshot = await query.get();
     const items: StudentZoneItem[] = [];
+    const seenCanonical = new Set<string>();
 
     snapshot.forEach((doc: QueryDocumentSnapshot) => {
       const data = doc.data();
-      items.push({
+      const item: StudentZoneItem = {
         id: doc.id,
         title: data.title || "",
         slug: data.slug || doc.id,
@@ -544,14 +798,27 @@ export async function getAllStudentZoneItems(onlyPublished = false): Promise<Stu
         seoDescription: data.seoDescription,
         createdAt: data.createdAt || new Date().toISOString(),
         updatedAt: data.updatedAt || new Date().toISOString(),
-      });
+      };
+      items.push(item);
+      seenCanonical.add(getCanonicalStudentZoneSlug(item).toLowerCase());
+      seenCanonical.add(item.id.toLowerCase());
+      seenCanonical.add(item.slug.toLowerCase());
     });
 
-    items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    return items;
+    const defaults = getDefaultStudentZoneItems();
+    const missingDefaults = defaults.filter(
+      (d) =>
+        !seenCanonical.has(getCanonicalStudentZoneSlug(d).toLowerCase()) &&
+        !seenCanonical.has(d.id.toLowerCase()) &&
+        !seenCanonical.has(d.slug.toLowerCase())
+    );
+
+    const merged = [...items, ...missingDefaults];
+    merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return merged;
   } catch (error) {
     handleFirestoreError("getAllStudentZoneItems", error);
-    return [];
+    return getDefaultStudentZoneItems();
   }
 }
 
@@ -587,61 +854,63 @@ export async function getStudentZoneItemById(id: string): Promise<StudentZoneIte
   }
 }
 
+function docToStudentZoneItem(docId: string, data: Record<string, unknown>): StudentZoneItem {
+  return {
+    id: docId,
+    title: (data.title as string) || "",
+    slug: (data.slug as string) || docId,
+    category: (data.category as string) || "General",
+    summary: (data.summary as string) || "",
+    content: (data.content as string) || "",
+    featuredImage: (data.featuredImage as string) || "",
+    externalLink: (data.externalLink as string) || "",
+    downloadUrl: (data.downloadUrl as string) || "",
+    quickSteps: Array.isArray(data.quickSteps) ? (data.quickSteps as string[]) : [],
+    status: (data.status as StudentZoneItem["status"]) || "published",
+    seoTitle: data.seoTitle as string | undefined,
+    seoDescription: data.seoDescription as string | undefined,
+    createdAt: (data.createdAt as string) || new Date().toISOString(),
+    updatedAt: (data.updatedAt as string) || new Date().toISOString(),
+  };
+}
+
 export async function getStudentZoneItemBySlug(slug: string, allowDraft = false): Promise<StudentZoneItem | null> {
   await ensureDynamic();
   const db = getDb();
-  if (!db) return null;
+  if (!db) return getDefaultStudentZoneItemBySlug(slug);
+
+  const candidates = getStudentZoneCandidateSlugs(slug);
 
   try {
-    const snapshot = await db.collection("studentZone").where("slug", "==", slug).limit(1).get();
-    if (snapshot.empty) {
-      const byId = await db.collection("studentZone").doc(slug).get();
-      if (!byId.exists) return null;
-      const data = byId.data()!;
-      if (!allowDraft && data.status !== "published") return null;
-      return {
-        id: byId.id,
-        title: data.title || "",
-        slug: data.slug || byId.id,
-        category: data.category || "General",
-        summary: data.summary || "",
-        content: data.content || "",
-        featuredImage: data.featuredImage || "",
-        externalLink: data.externalLink || "",
-        downloadUrl: data.downloadUrl || "",
-        quickSteps: Array.isArray(data.quickSteps) ? data.quickSteps : [],
-        status: data.status || "published",
-        seoTitle: data.seoTitle,
-        seoDescription: data.seoDescription,
-        createdAt: data.createdAt || new Date().toISOString(),
-        updatedAt: data.updatedAt || new Date().toISOString(),
-      };
+    // 1. Check direct doc IDs for all candidate aliases
+    for (const candidate of candidates) {
+      const byId = await db.collection("studentZone").doc(candidate).get();
+      if (byId.exists) {
+        const data = byId.data()!;
+        if (allowDraft || data.status === "published") {
+          return docToStudentZoneItem(byId.id, data);
+        }
+      }
     }
 
-    const doc = snapshot.docs[0];
-    const data = doc.data();
-    if (!allowDraft && data.status !== "published") return null;
+    // 2. Query where slug in candidates
+    const chunk = candidates.slice(0, 30);
+    if (chunk.length > 0) {
+      const snapshot = await db.collection("studentZone").where("slug", "in", chunk).limit(5).get();
+      if (!snapshot.empty) {
+        for (const doc of snapshot.docs) {
+          const data = doc.data();
+          if (allowDraft || data.status === "published") {
+            return docToStudentZoneItem(doc.id, data);
+          }
+        }
+      }
+    }
 
-    return {
-      id: doc.id,
-      title: data.title || "",
-      slug: data.slug || doc.id,
-      category: data.category || "General",
-      summary: data.summary || "",
-      content: data.content || "",
-      featuredImage: data.featuredImage || "",
-      externalLink: data.externalLink || "",
-      downloadUrl: data.downloadUrl || "",
-      quickSteps: Array.isArray(data.quickSteps) ? data.quickSteps : [],
-      status: data.status || "published",
-      seoTitle: data.seoTitle,
-      seoDescription: data.seoDescription,
-      createdAt: data.createdAt || new Date().toISOString(),
-      updatedAt: data.updatedAt || new Date().toISOString(),
-    };
+    return getDefaultStudentZoneItemBySlug(slug);
   } catch (error) {
     console.error("[getStudentZoneItemBySlug] Error:", error);
-    return null;
+    return getDefaultStudentZoneItemBySlug(slug);
   }
 }
 
@@ -677,8 +946,8 @@ export async function saveStudentZoneItem(
 
     await db.collection("studentZone").doc(docId).set(payload, { merge: true });
     return { success: true, id: docId, slug };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to save student zone item" };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to save student zone item" };
   }
 }
 
@@ -688,29 +957,179 @@ export async function deleteStudentZoneItem(id: string): Promise<{ success: bool
   try {
     await db.collection("studentZone").doc(id).delete();
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to delete student zone item" };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to delete student zone item" };
   }
 }
 
-// ---------------- DASHBOARD STATS ----------------
+// ---------------- MEDIA & SITE SETTINGS ----------------
+
+export async function getMediaList(): Promise<MediaItem[]> {
+  const db = getDb();
+  const mediaList: MediaItem[] = [];
+
+  if (db) {
+    try {
+      const snap = await db.collection("media").get();
+      snap.forEach((doc) => {
+        const d = doc.data();
+        mediaList.push({
+          id: doc.id,
+          name: (d.name as string) || doc.id,
+          fileName: (d.fileName as string) || doc.id,
+          url: (d.url as string) || `/uploads/${doc.id}`,
+          size: Number(d.size) || 0,
+          type: (d.type as string) || (d.mimeType as string) || "image/jpeg",
+          mimeType: (d.mimeType as string) || (d.type as string) || "image/jpeg",
+          createdAt: (d.createdAt as string) || (d.uploadedAt as string) || new Date().toISOString(),
+          uploadedAt: (d.uploadedAt as string) || (d.createdAt as string) || new Date().toISOString(),
+        });
+      });
+      mediaList.sort(
+        (a, b) =>
+          new Date(b.uploadedAt || b.createdAt).getTime() -
+          new Date(a.uploadedAt || a.createdAt).getTime()
+      );
+    } catch (e) {
+      console.warn("[getMediaList] Firestore fetch failed:", e);
+    }
+  }
+
+  if (mediaList.length === 0) {
+    try {
+      const uploadsDir = path.join(process.cwd(), "public", "uploads");
+      const files = await fs.readdir(uploadsDir);
+      for (const file of files) {
+        if (!file.startsWith(".")) {
+          const stats = await fs.stat(path.join(uploadsDir, file));
+          const iso = stats.birthtime.toISOString();
+          mediaList.push({
+            id: file,
+            name: file,
+            fileName: file,
+            url: `/uploads/${file}`,
+            size: stats.size,
+            type: "image",
+            mimeType: file.endsWith(".pdf") ? "application/pdf" : "image/jpeg",
+            createdAt: iso,
+            uploadedAt: iso,
+          });
+        }
+      }
+    } catch {
+      // Directory may not exist yet
+    }
+  }
+
+  return mediaList;
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  portalName: "DU SOL Portal · School of Open Learning",
+  helplineNumber: "+91 83368 89553",
+  supportEmail: "hi@edukyu.com",
+  campusAddress: "5, Cavalry Lane, University of Delhi, Delhi - 110007",
+  academicSession: "2026-2027",
+  admissionsOpen: true,
+  socialLinks: {
+    facebook: "https://facebook.com/edukyu",
+    twitter: "https://twitter.com/edukyu",
+    youtube: "https://youtube.com/@edukyu",
+    linkedin: "https://linkedin.com/company/edukyu",
+  },
+  updatedAt: "2026-10-24T00:00:00.000Z",
+};
+
+export async function getSiteSettings(): Promise<SiteSettings> {
+  const db = getDb();
+  if (!db) return DEFAULT_SITE_SETTINGS;
+  try {
+    const doc = await db.collection("siteContent").doc("settings").get();
+    if (!doc.exists) return DEFAULT_SITE_SETTINGS;
+    const data = doc.data() as Partial<SiteSettings>;
+    return {
+      ...DEFAULT_SITE_SETTINGS,
+      ...data,
+      socialLinks: {
+        ...DEFAULT_SITE_SETTINGS.socialLinks,
+        ...(data.socialLinks || {}),
+      },
+    };
+  } catch (error) {
+    handleFirestoreError("getSiteSettings", error);
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function saveSiteSettings(
+  data: Partial<SiteSettings>
+): Promise<{ success: boolean; settings?: SiteSettings; error?: string }> {
+  const db = getDb();
+  if (!db) return { success: false, error: "Database not connected" };
+  try {
+    const current = await getSiteSettings();
+    const updated: SiteSettings = {
+      ...current,
+      ...data,
+      socialLinks: {
+        ...current.socialLinks,
+        ...(data.socialLinks || {}),
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    await db.collection("siteContent").doc("settings").set(updated, { merge: true });
+    return { success: true, settings: updated };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to save settings",
+    };
+  }
+}
+
+export function getDatabaseStatus() {
+  const connected = Boolean(getDb());
+  return {
+    connected,
+    provider: connected ? "Google Cloud Firestore" : "Disconnected (No Key)",
+    projectId: getFirebaseProjectId(),
+    databaseId: "(default)",
+  };
+}
+
+// ---------------- DASHBOARD STATS & ANALYTICS ----------------
 
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const blogs = await getAllBlogs();
-  const ug = await getAllPrograms("ug");
-  const pg = await getAllPrograms("pg");
-  const mba = await getAllPrograms("mba");
-  const studentZone = await getAllStudentZoneItems();
+  const [blogs, news, ug, pg, mba, studentZone, media, leads] = await Promise.all([
+    getAllBlogs(),
+    getAllNews(),
+    getAllPrograms("ug"),
+    getAllPrograms("pg"),
+    getAllPrograms("mba"),
+    getAllStudentZoneItems(),
+    getMediaList(),
+    getLeads({ limit: 500 }),
+  ]);
 
   const publishedBlogs = blogs.filter((b) => b.status === "published").length;
   const draftBlogs = blogs.filter((b) => b.status === "draft").length;
+
+  const publishedNews = news.filter((n) => n.status === "published").length;
+  const draftNews = news.filter((n) => n.status === "draft").length;
 
   const publishedUG = ug.filter((p) => p.status === "published").length;
   const publishedPG = pg.filter((p) => p.status === "published").length;
   const publishedMBA = mba.filter((p) => p.status === "published").length;
   const publishedSZ = studentZone.filter((s) => s.status === "published").length;
 
-  // Combine recent items
+  const todayStr = new Date().toISOString().split("T")[0];
+  const todayLeads = leads.filter((l) => {
+    const d = (l.created_at_iso || "").toString().split("T")[0];
+    return d === todayStr;
+  }).length;
+  const contactedLeads = leads.filter((l) => l.status === "contacted").length;
+  const enrolledLeads = leads.filter((l) => l.status === "enrolled").length;
+
   const combinedRecent: DashboardStats["recentActivity"] = [
     ...blogs.map((b) => ({
       id: b.id,
@@ -719,6 +1138,14 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       status: b.status,
       updatedAt: b.updatedAt,
       href: `/admin/blogs/${b.id}/edit`,
+    })),
+    ...news.map((n) => ({
+      id: n.id,
+      title: n.title,
+      type: "news" as const,
+      status: n.status,
+      updatedAt: n.updatedAt,
+      href: `/admin/news/${n.id}/edit`,
     })),
     ...ug.map((p) => ({
       id: p.id,
@@ -760,6 +1187,9 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     totalBlogs: blogs.length,
     publishedBlogs,
     draftBlogs,
+    totalNews: news.length,
+    publishedNews,
+    draftNews,
     totalUGPrograms: ug.length,
     publishedUGPrograms: publishedUG,
     totalPGPrograms: pg.length,
@@ -768,7 +1198,158 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     publishedMBASpecializations: publishedMBA,
     totalStudentZoneItems: studentZone.length,
     publishedStudentZoneItems: publishedSZ,
+    totalMedia: media.length,
+    totalLeads: leads.length,
+    todayLeads,
+    contactedLeads,
+    enrolledLeads,
+    recentLeads: leads.slice(0, 6),
     recentActivity: combinedRecent.slice(0, 10),
+  };
+}
+
+export async function getAnalyticsData(period: string = "7d") {
+  const [leads, blogs, news, ug, pg, mba, studentZone] = await Promise.all([
+    getLeads({ limit: 500 }),
+    getAllBlogs(),
+    getAllNews(),
+    getAllPrograms("ug"),
+    getAllPrograms("pg"),
+    getAllPrograms("mba"),
+    getAllStudentZoneItems(),
+  ]);
+
+  let activeTeamMembers = 1;
+  const db = getDb();
+  if (db) {
+    try {
+      const adminSnap = await db.collection("adminUsers").get();
+      if (!adminSnap.empty) activeTeamMembers = adminSnap.size;
+    } catch {}
+  }
+
+  const days = period === "30d" ? 30 : period === "90d" ? 90 : period === "all" ? 180 : 7;
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - days);
+
+  const periodLeads = leads.filter((l) => {
+    const d = new Date(l.created_at_iso || 0);
+    return !isNaN(d.getTime()) && d >= cutoffDate;
+  });
+
+  const periodTotal = periodLeads.length;
+  const enrolledCount = periodLeads.filter((l) => l.status === "enrolled").length;
+  const contactedCount = periodLeads.filter((l) => l.status === "contacted").length;
+  const inProgressCount = periodLeads.filter((l) => l.status === "in-progress").length;
+  const crmSyncedCount = periodLeads.filter((l) => l.crm_status === "synced").length;
+
+  const courseMap: Record<string, number> = {};
+  periodLeads.forEach((l) => {
+    const c = (l.course || l.programme || "").trim() || "Unspecified Program";
+    courseMap[c] = (courseMap[c] || 0) + 1;
+  });
+
+  const topPrograms = Object.entries(courseMap)
+    .map(([name, count]) => ({
+      name,
+      count,
+      percentage: periodTotal > 0 ? Math.round((count / periodTotal) * 100) : 0,
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  const sourceMap: Record<string, number> = {};
+  periodLeads.forEach((l) => {
+    const s = (l.form_source || l.source_name || "").trim() || "Website Form";
+    sourceMap[s] = (sourceMap[s] || 0) + 1;
+  });
+
+  const leadSources = Object.entries(sourceMap)
+    .map(([name, count]) => ({
+      name,
+      count,
+      percentage: periodTotal > 0 ? Math.round((count / periodTotal) * 100) : 0,
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  const timeline: { date: string; inquiries: number; conversions: number }[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().split("T")[0];
+    const displayDate = d.toLocaleDateString("en-IN", {
+      month: "short",
+      day: "numeric",
+      timeZone: "Asia/Kolkata",
+    });
+
+    const dayLeads = periodLeads.filter((l) => {
+      const ld = (l.created_at_iso || "").toString().split("T")[0];
+      return ld === dateStr;
+    });
+
+    const dayEnrolled = dayLeads.filter((l) => l.status === "enrolled").length;
+
+    timeline.push({
+      date: displayDate,
+      inquiries: dayLeads.length,
+      conversions: dayEnrolled,
+    });
+  }
+
+  const geoMap: Record<string, number> = {};
+  periodLeads.forEach((l) => {
+    const state = (l.state || l.city || "").trim();
+    if (state) {
+      geoMap[state] = (geoMap[state] || 0) + 1;
+    }
+  });
+  const geographic = Object.entries(geoMap)
+    .map(([state, count]) => ({ state, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  const publishedBlogs = blogs.filter((b) => b.status === "published").length;
+  const publishedNews = news.filter((n) => n.status === "published").length;
+  const publishedUG = ug.filter((p) => p.status === "published").length;
+  const publishedPG = pg.filter((p) => p.status === "published").length;
+  const publishedMBA = mba.filter((p) => p.status === "published").length;
+  const publishedSZ = studentZone.filter((s) => s.status === "published").length;
+  const totalPublishedContent =
+    publishedBlogs + publishedNews + publishedUG + publishedPG + publishedMBA + publishedSZ;
+
+  const conversionRate =
+    periodTotal > 0 ? ((enrolledCount / periodTotal) * 100).toFixed(1) : "0.0";
+
+  return {
+    period,
+    overview: {
+      totalPublishedContent,
+      totalInquiries: periodTotal,
+      conversionRate: `${conversionRate}%`,
+      convertedStudents: enrolledCount,
+      crmSyncedCount,
+      activeTeamMembers,
+    },
+    funnel: [
+      { stage: "Total Inquiries", count: periodTotal, color: "bg-blue-500" },
+      { stage: "Contacted", count: contactedCount, color: "bg-amber-500" },
+      { stage: "In Progress", count: inProgressCount, color: "bg-indigo-500" },
+      { stage: "Enrolled", count: enrolledCount, color: "bg-emerald-500" },
+    ],
+    topPrograms,
+    timeline,
+    geographic,
+    leadSources,
+    contentBreakdown: [
+      { label: "UG Programs", published: publishedUG, total: ug.length },
+      { label: "PG Programs", published: publishedPG, total: pg.length },
+      { label: "MBA Specializations", published: publishedMBA, total: mba.length },
+      { label: "Student Zone", published: publishedSZ, total: studentZone.length },
+      { label: "Blogs & Articles", published: publishedBlogs, total: blogs.length },
+      { label: "News & Notices", published: publishedNews, total: news.length },
+    ],
   };
 }
 
@@ -781,7 +1362,7 @@ export async function getAllCategories(): Promise<Category[]> {
   try {
     const snap = await db.collection("categories").get();
     const categories: Category[] = [];
-    snap.forEach((d: any) => {
+    snap.forEach((d) => {
       const data = d.data();
       categories.push({
         id: d.id,
@@ -791,7 +1372,7 @@ export async function getAllCategories(): Promise<Category[]> {
       });
     });
     return categories;
-  } catch (e) {
+  } catch {
     return [];
   }
 }
@@ -811,8 +1392,8 @@ export async function saveCategory(name: string, description?: string): Promise<
       { merge: true }
     );
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to save category" };
   }
 }
 
@@ -822,8 +1403,8 @@ export async function deleteCategory(slug: string): Promise<{ success: boolean; 
   try {
     await db.collection("categories").doc(slug).delete();
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to delete category" };
   }
 }
 
@@ -852,13 +1433,13 @@ export async function logImportHistory(entry: {
   }
 }
 
-export async function getImportHistory(limit = 50): Promise<any[]> {
+export async function getImportHistory(limit = 50): Promise<Array<Record<string, unknown>>> {
   const db = getDb();
   if (!db) return [];
   try {
     const snap = await db.collection("importHistory").orderBy("createdAt", "desc").limit(limit).get();
-    const items: any[] = [];
-    snap.forEach((doc: any) => {
+    const items: Array<Record<string, unknown>> = [];
+    snap.forEach((doc) => {
       items.push({ id: doc.id, ...doc.data() });
     });
     return items;
@@ -888,6 +1469,7 @@ export async function insertLead(leadData: Partial<Lead>): Promise<{ id: string 
     university_code: leadData.university_code || "DU_SOL",
     source_name: leadData.source_name || "WS_DUSOL",
     source_id: leadData.source_id || "499",
+    form_source: leadData.form_source || "",
     supplier_id: leadData.supplier_id || "",
     page_url: leadData.page_url || "",
     data_from: leadData.data_from || leadData.page_url || "",
@@ -920,7 +1502,7 @@ export async function getLeads(options?: {
       .get();
 
     let leads: Lead[] = [];
-    snap.forEach((doc: any) => {
+    snap.forEach((doc) => {
       const data = doc.data();
       leads.push({
         id: doc.id,
@@ -936,6 +1518,7 @@ export async function getLeads(options?: {
         university_code: data.university_code || "",
         source_name: data.source_name || "",
         source_id: data.source_id || "",
+        form_source: data.form_source || "",
         supplier_id: data.supplier_id || "",
         page_url: data.page_url || "",
         data_from: data.data_from || "",
@@ -972,14 +1555,36 @@ export async function getLeads(options?: {
   }
 }
 
+export async function updateLeadStatus(
+  leadId: string,
+  status: "new" | "contacted" | "in-progress" | "enrolled" | "closed",
+  notes?: string
+): Promise<{ success: boolean; error?: string }> {
+  const db = getDb();
+  if (!db) return { success: false, error: "Database not connected" };
+  try {
+    const updatePayload: Record<string, unknown> = {
+      status,
+      updated_at_iso: new Date().toISOString(),
+    };
+    if (typeof notes === "string") {
+      updatePayload.notes = notes;
+    }
+    await db.collection("crm_leads").doc(leadId).update(updatePayload);
+    return { success: true };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to update lead status" };
+  }
+}
+
 export async function deleteLead(leadId: string): Promise<{ success: boolean; error?: string }> {
   const db = getDb();
   if (!db) return { success: false, error: "Database not connected" };
   try {
     await db.collection("crm_leads").doc(leadId).delete();
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to delete lead" };
   }
 }
 

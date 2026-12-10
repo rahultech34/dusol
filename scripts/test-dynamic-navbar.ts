@@ -1,14 +1,17 @@
-import { createSessionToken } from "../lib/auth";
-
 async function main() {
   console.log("=== Testing Dynamic Navbar Dropdowns ===");
   const BASE_URL = "http://localhost:3000";
 
-  // 1. Login as admin
+  // 1. Login as admin (provide TEST_ADMIN_EMAIL and TEST_ADMIN_PASSWORD in environment)
+  const adminEmail = process.env.TEST_ADMIN_EMAIL || "";
+  const adminPassword = process.env.TEST_ADMIN_PASSWORD || "";
+  if (!adminEmail || !adminPassword) {
+    throw new Error("Set TEST_ADMIN_EMAIL and TEST_ADMIN_PASSWORD environment variables before running this script.");
+  }
   const loginRes = await fetch(`${BASE_URL}/api/admin/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "admin@distanceeducation.com", password: "admin123" }),
+    body: JSON.stringify({ email: adminEmail, password: adminPassword }),
   });
   if (!loginRes.ok) {
     throw new Error(`Login failed with status ${loginRes.status}`);
@@ -24,7 +27,7 @@ async function main() {
   console.log("  - Masters count:", initialNavJson.data.master.length);
   console.log("  - MBA count:", initialNavJson.data.mba.length);
   console.log("  - Student Zone count:", initialNavJson.data.student.length);
-  console.log("  - Existing Bachelor courses:", initialNavJson.data.bachelor.map((b: any) => b.name));
+  console.log("  - Existing Bachelor courses:", initialNavJson.data.bachelor.map((b: { name: string }) => b.name));
 
   // 3. Add a new UG Bachelor Program: "Bachelor of Artificial Intelligence (BAI)"
   console.log("\n[Adding New Bachelor Program: Bachelor of Artificial Intelligence (BAI)]...");
@@ -84,10 +87,10 @@ async function main() {
   const updatedNavJson = await updatedNavRes.json();
 
   const foundUG = updatedNavJson.data.bachelor.find(
-    (b: any) => b.name === "Bachelor of Artificial Intelligence (BAI)"
+    (b: { name: string }) => b.name === "Bachelor of Artificial Intelligence (BAI)"
   );
   const foundPG = updatedNavJson.data.master.find(
-    (m: any) => m.name === "Master of Artificial Intelligence (MAI)"
+    (m: { name: string }) => m.name === "Master of Artificial Intelligence (MAI)"
   );
 
   console.log("  - Did new Bachelor program appear in navbar?", !!foundUG, foundUG);
@@ -122,7 +125,7 @@ async function main() {
   const finalNavRes = await fetch(`${BASE_URL}/api/public/nav-items`);
   const finalNavJson = await finalNavRes.json();
   const ugStillThere = finalNavJson.data.bachelor.some(
-    (b: any) => b.name === "Bachelor of Artificial Intelligence (BAI)"
+    (b: { name: string }) => b.name === "Bachelor of Artificial Intelligence (BAI)"
   );
   console.log("  - Program correctly removed from navbar dropdown after deletion:", !ugStillThere);
 
