@@ -63,6 +63,7 @@ import {
   validateVideoFile,
 } from "@/lib/blog-media";
 import { sanitizeSafeUrl, sanitizeSchemaMarkup } from "@/lib/sanitize";
+import { getSiteUrl } from "@/lib/url-mappings";
 
 function serializeSectionsToHtml(sections: BlogSection[]): string {
   const hasAnyContent = sections.some(
@@ -594,12 +595,13 @@ export function BlogForm({
   };
 
   const handleGenerateSchema = () => {
+    const siteUrl = getSiteUrl();
     const generated = {
       "@context": "https://schema.org",
       "@type": isNews ? "NewsArticle" : "BlogPosting",
       mainEntityOfPage: {
         "@type": "WebPage",
-        "@id": `https://dusoladmission.edukyu.com${publicBasePath}/${slug || "article"}`,
+        "@id": `${siteUrl}${publicBasePath}/${slug || "article"}`,
       },
       headline: title.trim() || entityLabel,
       description: metaDescription.trim() || excerpt.trim() || title.trim(),
@@ -613,7 +615,7 @@ export function BlogForm({
         name: "School of Open Learning - Edukyu",
         logo: {
           "@type": "ImageObject",
-          url: "https://edukyu.com/Resources/Images/Edukyu_Logo.jpeg",
+          url: `${siteUrl}/images/edukyu-logo.jpeg`,
         },
       },
       datePublished: initialData?.publishedAt || new Date().toISOString(),

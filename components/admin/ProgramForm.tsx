@@ -412,7 +412,13 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
                 <option value="draft">Draft (Admin Only)</option>
               </select>
               <p className="text-[11px] text-slate-400">
+<<<<<<< HEAD
                 Published programs appear on the public directory and navigation.
+=======
+                Published programs appear on the public{" "}
+                {type === "ug" ? "/ug-programs" : type === "pg" ? "/pg-programs" : "/mba"}{" "}
+                directory and navigation.
+>>>>>>> c7c24796c31db670eb302701bc04f6dfb6c67ed6
               </p>
             </div>
           </div>

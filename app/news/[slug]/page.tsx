@@ -27,6 +27,7 @@ import {
   normalizeGoogleFormEmbedUrl,
   toYouTubeEmbedUrl,
 } from "@/lib/blog-media";
+import { getSiteUrl } from "@/lib/url-mappings";
 import type { Metadata } from "next";
 
 interface Props {
@@ -117,12 +118,13 @@ export default async function NewsDetailPage({ params, searchParams }: Props) {
       .replace(/<\/script>/gi, "")
       .trim();
   } else {
+    const siteUrl = getSiteUrl();
     schemaContent = JSON.stringify({
       "@context": "https://schema.org",
       "@type": "NewsArticle",
       mainEntityOfPage: {
         "@type": "WebPage",
-        "@id": `https://dusoladmission.edukyu.com/news/${news.slug}`,
+        "@id": `${siteUrl}/news/${news.slug}`,
       },
       headline: news.title,
       description: news.metaDescription || news.seoDescription || news.excerpt || "DU SOL News",
@@ -136,7 +138,7 @@ export default async function NewsDetailPage({ params, searchParams }: Props) {
         name: "School of Open Learning, University of Delhi",
         logo: {
           "@type": "ImageObject",
-          url: "https://edukyu.com/Resources/Images/Edukyu_Logo.jpeg",
+          url: `${siteUrl}/images/edukyu-logo.jpeg`,
         },
       },
       datePublished: news.publishedAt || news.createdAt,

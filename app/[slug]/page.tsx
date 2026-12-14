@@ -1,4 +1,4 @@
-import React from "react";
+import React, { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { findProgramAnyType, getStudentZoneItemBySlug } from "@/lib/firestore-cms";
@@ -19,7 +19,7 @@ type ResolvedRootPage =
   | { kind: "program"; program: NonNullable<Awaited<ReturnType<typeof findProgramAnyType>>> }
   | null;
 
-async function resolveRootSlug(slug: string, isPreview: boolean): Promise<ResolvedRootPage> {
+const resolveRootSlug = cache(async (slug: string, isPreview: boolean): Promise<ResolvedRootPage> => {
   const clean = slug.toLowerCase().trim();
 
   if (
@@ -37,7 +37,7 @@ async function resolveRootSlug(slug: string, isPreview: boolean): Promise<Resolv
   }
 
   return null;
-}
+});
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
