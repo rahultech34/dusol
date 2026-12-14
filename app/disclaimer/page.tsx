@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { BackButton } from "@/components/public/BackButton";
 import { HeroBackground } from "@/components/public/HeroBackground";
 import {
   ShieldAlert,
@@ -89,6 +90,10 @@ export default function DisclaimerPage() {
         <HeroBackground />
 
         <div className="site-container relative z-10">
+          <div className="mb-4">
+            <BackButton />
+          </div>
+
           <div className="max-w-3xl">
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
               Website Disclaimer & Guidance Policy

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import {
@@ -26,7 +26,7 @@ type ResolvedRootPage =
   | { kind: "student-zone"; item: NonNullable<Awaited<ReturnType<typeof getStudentZoneItemBySlug>>> }
   | null;
 
-async function resolveRootSlug(slug: string, isPreview: boolean): Promise<ResolvedRootPage> {
+const resolveRootSlug = cache(async (slug: string, isPreview: boolean): Promise<ResolvedRootPage> => {
   const clean = slug.toLowerCase().trim();
 
   // Prioritize Student Zone if the slug is a known Student Zone slug/alias
@@ -46,7 +46,7 @@ async function resolveRootSlug(slug: string, isPreview: boolean): Promise<Resolv
   }
 
   return null;
-}
+});
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;

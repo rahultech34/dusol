@@ -19,7 +19,7 @@ export function NavLogo({ className = "", isCompact = false }: NavLogoProps) {
       >
         <div className="relative w-[84px] sm:w-[98px] md:w-[104px] h-6 sm:h-7">
           <Image
-            src="https://edukyu.com/Resources/Images/Edukyu_Logo.jpeg"
+            src="/images/edukyu-logo.jpeg"
             alt="Edukyu Logo"
             fill
             sizes="(max-width: 640px) 84px, (max-width: 768px) 98px, 104px"

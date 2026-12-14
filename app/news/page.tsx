@@ -115,18 +115,21 @@ export default async function PublicNewsPage({
                   >
                     <div>
                       {imgUrl ? (
-                        <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
+                        <Link
+                          href={`/news/${item.slug}`}
+                          className="relative block aspect-[28/13] w-full overflow-hidden bg-slate-100"
+                        >
                           <Image
                             src={imgUrl}
                             alt={item.coverImageAlt || item.title}
                             fill
                             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                             unoptimized
-                            className="object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="object-contain group-hover:scale-[1.03] transition-transform duration-300"
                           />
-                        </div>
+                        </Link>
                       ) : (
-                        <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-tr from-[#652a7c] via-purple-900 to-slate-950 flex flex-col justify-between p-5 text-white">
+                        <div className="relative aspect-[28/13] w-full overflow-hidden bg-gradient-to-tr from-[#652a7c] via-purple-900 to-slate-950 flex flex-col justify-between p-5 text-white">
                           <div className="flex items-center justify-between">
                             <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10 text-amber-300 border border-white/20">
                               {item.category || "Notice"}
