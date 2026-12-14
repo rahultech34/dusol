@@ -3,7 +3,6 @@ import { getCurrentAdmin } from "@/lib/auth";
 import {
   getAllBlogs,
   getAllPrograms,
-  getAllStudentZoneItems,
   getAllCategories,
 } from "@/lib/firestore-cms";
 import {
@@ -27,7 +26,6 @@ export async function POST(request: NextRequest) {
     let section = (body.section as ImportSection) || "blogs";
     if ((section as string) === "ug-programs") section = "ug";
     if ((section as string) === "pg-programs") section = "pg";
-    if ((section as string) === "mba-specializations") section = "mba";
     const format = (body.format as ExportFormat) || "json";
     const ids = Array.isArray(body.ids) ? (body.ids as string[]) : null;
 
@@ -35,10 +33,8 @@ export async function POST(request: NextRequest) {
 
     if (section === "blogs") {
       items = (await getAllBlogs(false)) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
-    } else if (section === "ug" || section === "pg" || section === "mba") {
+    } else if (section === "ug" || section === "pg") {
       items = (await getAllPrograms(section, false)) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
-    } else if (section === "student-zone") {
-      items = (await getAllStudentZoneItems(false)) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
     } else if (section === "categories") {
       items = (await getAllCategories()) as unknown as Array<{ id?: string; slug?: string } & Record<string, unknown>>;
     } else {

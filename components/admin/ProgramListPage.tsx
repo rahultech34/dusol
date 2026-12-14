@@ -21,7 +21,7 @@ import { notifyNavUpdated } from "@/components/navbar/useNavData";
 import { getCanonicalProgramPath } from "@/lib/url-mappings";
 
 interface ProgramListPageProps {
-  type: "ug" | "pg" | "mba";
+  type: "ug" | "pg";
 }
 
 export function ProgramListPage({ type }: ProgramListPageProps) {
@@ -34,24 +34,9 @@ export function ProgramListPage({ type }: ProgramListPageProps) {
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const title =
-    type === "ug"
-      ? "Undergraduate (UG) Programs"
-      : type === "pg"
-      ? "Postgraduate (PG) Programs"
-      : "MBA Specializations";
-  const newUrl =
-    type === "ug"
-      ? "/admin/ug-programs/new"
-      : type === "pg"
-      ? "/admin/pg-programs/new"
-      : "/admin/mba-specializations/new";
-  const editBaseUrl =
-    type === "ug"
-      ? "/admin/ug-programs"
-      : type === "pg"
-      ? "/admin/pg-programs"
-      : "/admin/mba-specializations";
+  const title = type === "ug" ? "Undergraduate (UG) Programs" : "Postgraduate (PG) Programs";
+  const newUrl = type === "ug" ? "/admin/ug-programs/new" : "/admin/pg-programs/new";
+  const editBaseUrl = type === "ug" ? "/admin/ug-programs" : "/admin/pg-programs";
 
   const fetchPrograms = async () => {
     try {

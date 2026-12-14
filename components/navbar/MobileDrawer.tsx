@@ -6,8 +6,6 @@ import {
   X,
   ChevronDown,
   GraduationCap,
-  Briefcase,
-  Calendar,
   ArrowRight,
 } from "lucide-react";
 import { NavLogo } from "./NavLogo";
@@ -59,7 +57,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
       >
         {/* Drawer Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/70">
-          <NavLogo isCompact={false} />
+          <NavLogo />
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition-colors"
@@ -133,76 +131,6 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                     href={item.href}
                     onClick={onClose}
                     className="block py-2 px-2.5 rounded-lg hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-[#652a7c]"
-                  >
-                    {item.name}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* MBA Specialization Accordion */}
-          <div className="py-2.5">
-            <button
-              onClick={() => toggleSection("mba")}
-              className="w-full flex items-center justify-between py-1 text-sm font-bold text-slate-800 hover:text-[#652a7c] transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <span className="p-1 rounded bg-amber-100 text-amber-800">
-                  <Briefcase className="w-4 h-4" />
-                </span>
-                <span>MBA Specialization</span>
-              </div>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  expandedSection === "mba" ? "rotate-180 text-[#652a7c]" : ""
-                }`}
-              />
-            </button>
-
-            {expandedSection === "mba" && (
-              <div className="mt-2.5 pl-3 space-y-1 border-l-2 border-amber-200 animate-in fade-in duration-150">
-                {navData.mba.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={onClose}
-                    className="block py-2 px-2.5 rounded-lg hover:bg-amber-50 text-xs font-semibold text-slate-700 hover:text-[#652a7c]"
-                  >
-                    {item.name}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Student Zone Accordion */}
-          <div className="py-2.5">
-            <button
-              onClick={() => toggleSection("student")}
-              className="w-full flex items-center justify-between py-1 text-sm font-bold text-slate-800 hover:text-[#652a7c] transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <span className="p-1 rounded bg-emerald-100 text-emerald-800">
-                  <Calendar className="w-4 h-4" />
-                </span>
-                <span>Student Zone</span>
-              </div>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  expandedSection === "student" ? "rotate-180 text-[#652a7c]" : ""
-                }`}
-              />
-            </button>
-
-            {expandedSection === "student" && (
-              <div className="mt-2.5 pl-3 space-y-1 border-l-2 border-emerald-200 animate-in fade-in duration-150">
-                {navData.student.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={onClose}
-                    className="block py-2 px-2.5 rounded-lg hover:bg-emerald-50 text-xs font-semibold text-slate-700 hover:text-[#652a7c]"
                   >
                     {item.name}
                   </Link>

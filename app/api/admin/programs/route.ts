@@ -10,7 +10,10 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const typeParam = searchParams.get("type");
-  const type: "ug" | "pg" | "mba" = typeParam === "mba" ? "mba" : typeParam === "pg" ? "pg" : "ug";
+  if (typeParam === "mba" || typeParam === "mba-specializations") {
+    return NextResponse.json({ error: "MBA specialization management is disabled." }, { status: 400 });
+  }
+  const type: "ug" | "pg" = typeParam === "pg" ? "pg" : "ug";
 
   const programs = await getAllPrograms(type, false);
   return NextResponse.json({ programs });
@@ -28,7 +31,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Program name is required" }, { status: 400 });
     }
 
-    const type: "ug" | "pg" | "mba" = body.type === "mba" ? "mba" : body.type === "pg" ? "pg" : "ug";
+    if (body.type === "mba" || body.type === "mba-specializations") {
+      return NextResponse.json({ error: "MBA specialization management is disabled." }, { status: 400 });
+    }
+    const type: "ug" | "pg" = body.type === "pg" ? "pg" : "ug";
     const result = await saveProgram(type, body, body.id);
 
     if (!result.success) {

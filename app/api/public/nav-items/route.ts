@@ -1,16 +1,11 @@
 import { NextResponse } from "next/server";
-import { getAllPrograms, getAllStudentZoneItems } from "@/lib/firestore-cms";
+import { getAllPrograms } from "@/lib/firestore-cms";
 import {
   BACHELOR_PROGRAMS,
   MASTER_PROGRAMS,
-  MBA_SPECIALIZATIONS,
-  STUDENT_ZONE_ITEMS,
   CourseItem,
 } from "@/components/navbar/nav-data";
-import {
-  getCanonicalProgramPath,
-  getCanonicalStudentZonePath,
-} from "@/lib/url-mappings";
+import { getCanonicalProgramPath } from "@/lib/url-mappings";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +14,6 @@ let serverCache: {
   data: {
     bachelor: CourseItem[];
     master: CourseItem[];
-    mba: CourseItem[];
-    student: CourseItem[];
   };
   timestamp: number;
 } | null = null;
@@ -43,11 +36,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [ugList, pgList, mbaList, szList] = await Promise.all([
+    const [ugList, pgList] = await Promise.all([
       getAllPrograms("ug", true),
       getAllPrograms("pg", true),
-      getAllPrograms("mba", true),
-      getAllStudentZoneItems(true),
     ]);
 
     // Map UG Programs or fallback to defaults
@@ -70,80 +61,7 @@ export async function GET(request: Request) {
           }))
         : (serverCache?.data.master || MASTER_PROGRAMS);
 
-    // Map MBA Specializations or fallback to defaults
-    const mba: CourseItem[] =
-      mbaList.length > 0
-        ? mbaList.map((p) => ({
-            id: p.id || p.slug,
-            name: p.name,
-            href: getCanonicalProgramPath(p),
-          }))
-        : (serverCache?.data.mba || MBA_SPECIALIZATIONS);
-
-    // Map Student Zone or fallback to defaults
-    const STUDENT_ZONE_NAV_NAMES: Record<string, string> = {
-      admission: "DU SOL Admission 2026-27",
-      "dusol-admission": "DU SOL Admission 2026-27",
-      "du-sol-admission-2026": "DU SOL Admission 2026-27",
-      "courses-fees": "DU SOL Courses & Fees",
-      "dusol-courses-fees": "DU SOL Courses & Fees",
-      "hall-ticket": "DU SOL Hall Ticket",
-      "dusol-hall-ticket": "DU SOL Hall Ticket",
-      "study-material": "DU SOL Study Material",
-      "du-sol-distance-study-material": "DU SOL Study Material",
-      result: "DU SOL Result",
-      "dusol-result": "DU SOL Result",
-      "library-portal": "DU SOL Library Portal",
-      "dusol-library": "DU SOL Library Portal",
-      "assignment-status": "DU SOL Assignment Status",
-      "du-sol-assignment-status": "DU SOL Assignment Status",
-      "alternative-universities": "DU SOL Alternative Universities",
-    };
-
-    let student: CourseItem[] = [];
-
-    if (szList.length > 0) {
-      const seenHrefs = new Set<string>();
-
-      // 1. Ensure DU SOL Admission (/dusol-admission) is ALWAYS the first item
-      student.push({
-        id: "admission",
-        name: "DU SOL Admission 2026-27",
-        href: "/dusol-admission",
-      });
-      seenHrefs.add("/dusol-admission");
-
-      // 2. Add other student zone items with clean titles, avoiding duplicates
-      for (const item of szList) {
-        if (
-          item.slug === "admission" ||
-          item.slug === "dusol-admission" ||
-          item.slug === "du-sol-admission-2026" ||
-          item.id === "admission"
-        ) {
-          continue;
-        }
-
-        const href = getCanonicalStudentZonePath(item);
-        if (!seenHrefs.has(href)) {
-          seenHrefs.add(href);
-          const navName =
-            STUDENT_ZONE_NAV_NAMES[item.slug] ||
-            STUDENT_ZONE_NAV_NAMES[item.id] ||
-            (item.title.includes(":") ? item.title.split(":")[0].trim() : item.title);
-
-          student.push({
-            id: item.id || item.slug,
-            name: navName,
-            href,
-          });
-        }
-      }
-    } else {
-      student = serverCache?.data.student || STUDENT_ZONE_ITEMS;
-    }
-
-    const data = { bachelor, master, mba, student };
+    const data = { bachelor, master };
     serverCache = {
       data,
       timestamp: Date.now(),
@@ -167,8 +85,6 @@ export async function GET(request: Request) {
       data: serverCache?.data || {
         bachelor: BACHELOR_PROGRAMS,
         master: MASTER_PROGRAMS,
-        mba: MBA_SPECIALIZATIONS,
-        student: STUDENT_ZONE_ITEMS,
       },
     });
   }

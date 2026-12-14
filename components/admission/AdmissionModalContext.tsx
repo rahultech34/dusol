@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import {
   BACHELOR_PROGRAMS,
   MASTER_PROGRAMS,
-  MBA_SPECIALIZATIONS,
 } from "@/components/navbar/nav-data";
 
 interface AdmissionModalContextType {
@@ -25,14 +24,13 @@ function getCourseFromPathname(pathname: string): string {
   const allPrograms = [
     ...BACHELOR_PROGRAMS,
     ...MASTER_PROGRAMS,
-    ...MBA_SPECIALIZATIONS,
   ];
 
   // 1. Direct href match
   const directMatch = allPrograms.find((p) => p.href === pathname);
   if (directMatch) return directMatch.name;
 
-  // 2. Slug-based match (e.g., /distance-bcom-from-dusol, /mba/dusol-mba-in-it, etc.)
+  // 2. Slug-based match (e.g., /distance-bcom-from-dusol)
   const slug = pathname.split("/").filter(Boolean).pop() || "";
   if (!slug) return "";
 

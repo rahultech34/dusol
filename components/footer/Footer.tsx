@@ -74,12 +74,11 @@ export function Footer() {
           {/* Column 1: Brand & Legacy (4 Cols) */}
           <div className="lg:col-span-4 flex flex-col justify-between space-y-5">
             <div>
-              {/* Dual Brand Identity */}
-              <div className="flex items-center gap-3 mb-4">
+              <div className="flex items-center mb-4">
                 <Link
                   href="/"
                   className="bg-white/95 px-2.5 py-1.5 rounded-lg shrink-0 hover:opacity-90 transition-opacity"
-                  title="Edukyu - DU SOL Home"
+                  title="Edukyu Home"
                 >
                   <div className="relative w-24 h-6">
                     <Image
@@ -89,17 +88,6 @@ export function Footer() {
                       className="object-contain"
                     />
                   </div>
-                </Link>
-
-                <div className="h-6 w-[1.5px] bg-slate-700 shrink-0" />
-
-                <Link href="/" className="flex flex-col leading-none">
-                  <span className="text-xl font-black tracking-tight text-white">
-                    DU<span className="text-[#652a7c] text-purple-400">·</span>SOL
-                  </span>
-                  <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase mt-0.5">
-                    School of Open Learning
-                  </span>
                 </Link>
               </div>
 
@@ -204,11 +192,6 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/mba" className="hover:text-white transition-colors">
-                  MBA Specializations
-                </Link>
-              </li>
-              <li>
                 <Link href="/pg-programs" className="text-purple-400 hover:text-purple-300 font-semibold inline-flex items-center gap-1 mt-1">
                   <span>All PG Courses</span>
                   <ArrowRight className="w-3 h-3" />
@@ -217,47 +200,12 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 4: Student Zone & Links (2 Cols) */}
+          {/* Column 4: Resources & Policies (2 Cols) */}
           <div className="lg:col-span-2 space-y-4">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-              <span>Student Zone</span>
+              <span>Resources &amp; Policies</span>
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm">
-              <li>
-                <Link href="/dusol-admission" className="hover:text-white transition-colors">
-                  Admission Details
-                </Link>
-              </li>
-              <li>
-                <Link href="/dusol-courses-fees" className="hover:text-white transition-colors">
-                  Fee Structure
-                </Link>
-              </li>
-              <li>
-                <Link href="/dusol-hall-ticket" className="hover:text-white transition-colors">
-                  Admit Card / Hall Ticket
-                </Link>
-              </li>
-              <li>
-                <Link href="/du-sol-distance-study-material" className="hover:text-white transition-colors">
-                  Study Materials
-                </Link>
-              </li>
-              <li>
-                <Link href="/dusol-result" className="hover:text-white transition-colors">
-                  Examination Results
-                </Link>
-              </li>
-              <li>
-                <Link href="/dusol-library" className="hover:text-white transition-colors">
-                  DU SOL Library
-                </Link>
-              </li>
-              <li>
-                <Link href="/du-sol-assignment-status" className="hover:text-white transition-colors">
-                  Assignment Status
-                </Link>
-              </li>
               <li>
                 <Link href="/news" className="hover:text-white transition-colors">
                   Latest News &amp; Notices
@@ -281,12 +229,6 @@ export function Footer() {
               <li>
                 <Link href="/terms-conditions" className="hover:text-white transition-colors">
                   Terms &amp; Conditions
-                </Link>
-              </li>
-              <li>
-                <Link href="/student-zone" className="text-purple-400 hover:text-purple-300 font-semibold inline-flex items-center gap-1 mt-1">
-                  <span>Student Portal</span>
-                  <ArrowRight className="w-3 h-3" />
                 </Link>
               </li>
             </ul>

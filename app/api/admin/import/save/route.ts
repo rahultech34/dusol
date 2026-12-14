@@ -3,7 +3,6 @@ import { getCurrentAdmin } from "@/lib/auth";
 import {
   saveBlog,
   saveProgram,
-  saveStudentZoneItem,
   saveCategory,
   logImportHistory,
 } from "@/lib/firestore-cms";
@@ -27,7 +26,6 @@ export async function POST(request: NextRequest) {
 
     if (section === "ug-programs") section = "ug";
     if (section === "pg-programs") section = "pg";
-    if (section === "mba-specializations") section = "mba";
 
     let saveResult: { success: boolean; id?: string; slug?: string; error?: string };
     let recordTitle = "";
@@ -41,21 +39,12 @@ export async function POST(request: NextRequest) {
         ...data,
         status: status || "draft",
       });
-    } else if (section === "ug" || section === "pg" || section === "mba") {
+    } else if (section === "ug" || section === "pg") {
       if (!data.name?.trim()) {
         return NextResponse.json({ error: "Program name is required." }, { status: 400 });
       }
       recordTitle = data.name;
       saveResult = await saveProgram(section, {
-        ...data,
-        status: status || "draft",
-      });
-    } else if (section === "student-zone") {
-      if (!data.title?.trim()) {
-        return NextResponse.json({ error: "Resource title is required." }, { status: 400 });
-      }
-      recordTitle = data.title;
-      saveResult = await saveStudentZoneItem({
         ...data,
         status: status || "draft",
       });

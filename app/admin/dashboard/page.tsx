@@ -11,13 +11,11 @@ import {
   CheckCircle2,
   AlertCircle,
   Database,
-  Award,
   BarChart3,
   Image as ImageIcon,
   Globe,
   UserCog,
   ExternalLink,
-  ShieldCheck,
 } from "lucide-react";
 import { AdminLayoutWrapper } from "@/components/admin/AdminLayoutWrapper";
 import { getCurrentAdmin } from "@/lib/auth";
@@ -46,16 +44,14 @@ export default async function AdminDashboardPage() {
   const recentNews = allNews.slice(0, 5);
   const dbStatus = getDatabaseStatus();
 
-  const totalAcademicPrograms =
-    stats.totalUGPrograms + stats.totalPGPrograms + stats.totalMBASpecializations;
-  const publishedAcademicPrograms =
-    stats.publishedUGPrograms + stats.publishedPGPrograms + stats.publishedMBASpecializations;
+  const totalAcademicPrograms = stats.totalUGPrograms + stats.totalPGPrograms;
+  const publishedAcademicPrograms = stats.publishedUGPrograms + stats.publishedPGPrograms;
 
   const primaryKpis = [
     {
       title: "Academic Programs",
       value: totalAcademicPrograms,
-      subtitle: `${publishedAcademicPrograms} Published (${stats.totalUGPrograms} UG · ${stats.totalPGPrograms} PG · ${stats.totalMBASpecializations} MBA)`,
+      subtitle: `${publishedAcademicPrograms} Published (${stats.totalUGPrograms} UG · ${stats.totalPGPrograms} PG)`,
       icon: GraduationCap,
       textColor: "text-[#652a7c]",
       bgColor: "bg-purple-50",
@@ -131,13 +127,6 @@ export default async function AdminDashboardPage() {
       color: "bg-teal-50 text-teal-700 border-teal-200",
     },
     {
-      label: "New MBA Spec",
-      desc: "MBA specialization detail",
-      href: "/admin/mba-specializations/new",
-      icon: Award,
-      color: "bg-amber-50 text-amber-700 border-amber-200",
-    },
-    {
       label: "Home Page Editor",
       desc: "Hero, notices & sections",
       href: "/admin/home-page",
@@ -166,17 +155,12 @@ export default async function AdminDashboardPage() {
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#652a7c] via-[#4a1c5c] to-[#2e103b] text-white p-6 sm:p-8 shadow-lg">
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-purple-100 mb-3">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
-                DU SOL Admission Portal CMS
-              </div>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
                 Good Day, {admin.name}
               </h2>
               <p className="text-xs sm:text-sm text-purple-100/85 mt-1 max-w-2xl">
-                Manage Delhi University School of Open Learning programs (UG, PG, MBA), Student
-                Zone resources, SEO blogs, official news notices, and media assets from one unified
-                console.
+                Manage Delhi University School of Open Learning UG and PG programs, SEO blogs,
+                official news notices, and media assets from one unified console.
               </p>
             </div>
 
@@ -419,7 +403,6 @@ export default async function AdminDashboardPage() {
                   { label: "Home", href: "/" },
                   { label: "UG", href: "/ug-programs" },
                   { label: "PG", href: "/pg-programs" },
-                  { label: "MBA", href: "/mba" },
                   { label: "Blogs", href: "/blogs" },
                   { label: "News", href: "/news" },
                 ].map((link) => (

@@ -1,18 +1,12 @@
 import React from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import {
-  findProgramAnyType,
-  getAllStudentZoneItems,
-  getStudentZoneItemBySlug,
-} from "@/lib/firestore-cms";
+import { findProgramAnyType, getStudentZoneItemBySlug } from "@/lib/firestore-cms";
 import {
   STUDENT_ZONE_CANONICAL_SLUGS,
   getCanonicalProgramPath,
-  getCanonicalStudentZonePath,
 } from "@/lib/url-mappings";
 import { ProgramDetailPage } from "@/components/public/ProgramDetailPage";
-import { StudentZoneDetailPage } from "@/components/public/StudentZoneDetailPage";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -23,26 +17,23 @@ export const dynamic = "force-dynamic";
 
 type ResolvedRootPage =
   | { kind: "program"; program: NonNullable<Awaited<ReturnType<typeof findProgramAnyType>>> }
-  | { kind: "student-zone"; item: NonNullable<Awaited<ReturnType<typeof getStudentZoneItemBySlug>>> }
   | null;
 
 async function resolveRootSlug(slug: string, isPreview: boolean): Promise<ResolvedRootPage> {
   const clean = slug.toLowerCase().trim();
 
-  // Prioritize Student Zone if the slug is a known Student Zone slug/alias
-  if (STUDENT_ZONE_CANONICAL_SLUGS[clean]) {
-    const szItem = await getStudentZoneItemBySlug(clean, isPreview);
-    if (szItem) return { kind: "student-zone", item: szItem };
+  if (
+    clean === "mba" ||
+    clean === "student-zone" ||
+    STUDENT_ZONE_CANONICAL_SLUGS[clean] ||
+    (await getStudentZoneItemBySlug(clean, isPreview))
+  ) {
+    return null;
   }
 
   const program = await findProgramAnyType(clean, isPreview);
-  if (program) {
+  if (program && program.type !== "mba") {
     return { kind: "program", program };
-  }
-
-  const szItem = await getStudentZoneItemBySlug(clean, isPreview);
-  if (szItem) {
-    return { kind: "student-zone", item: szItem };
   }
 
   return null;
@@ -82,25 +73,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     };
   }
 
-  const { item } = resolved;
-  const canonicalPath = getCanonicalStudentZonePath(item);
-  const title = item.seoTitle || `${item.title} | DU SOL Student Zone 2026-27`;
-  const description =
-    item.seoDescription ||
-    item.summary ||
-    `Direct portal, step-by-step instructions, and updates for ${item.title} from Delhi University SOL.`;
-
-  return {
-    title,
-    description,
-    alternates: { canonical: canonicalPath },
-    openGraph: {
-      title: item.seoTitle || item.title,
-      description,
-      url: canonicalPath,
-      images: item.featuredImage ? [{ url: item.featuredImage }] : undefined,
-    },
-  };
+  return { title: "Page Not Found | DU SOL" };
 }
 
 export default async function RootSlugPage({ params, searchParams }: Props) {
@@ -113,21 +86,9 @@ export default async function RootSlugPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  if (resolved.kind === "program") {
-    const canonicalPath = getCanonicalProgramPath(resolved.program);
-    if (!isPreview && `/${slug}` !== canonicalPath) {
-      permanentRedirect(canonicalPath);
-    }
-    return <ProgramDetailPage program={resolved.program} />;
-  }
-
-  const canonicalPath = getCanonicalStudentZonePath(resolved.item);
+  const canonicalPath = getCanonicalProgramPath(resolved.program);
   if (!isPreview && `/${slug}` !== canonicalPath) {
     permanentRedirect(canonicalPath);
   }
-
-  const allItems = await getAllStudentZoneItems(true);
-  const relatedItems = allItems.filter((i) => i.id !== resolved.item.id).slice(0, 3);
-
-  return <StudentZoneDetailPage item={resolved.item} relatedItems={relatedItems} />;
+  return <ProgramDetailPage program={resolved.program} />;
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getAllNews } from "@/lib/firestore-cms";
 import { HeroBackground } from "@/components/public/HeroBackground";
-import { ArrowRight, Bell, Clock, Newspaper, BookOpen } from "lucide-react";
+import { ArrowRight, Clock, Newspaper, BookOpen } from "lucide-react";
 import { estimateReadingTime } from "@/lib/blog-constants";
 import type { Metadata } from "next";
 
@@ -39,10 +39,6 @@ export default async function PublicNewsPage({
       <section className="relative overflow-hidden bg-slate-950 text-white py-14 sm:py-20">
         <HeroBackground />
         <div className="site-container text-center relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-amber-300 mb-4">
-            <Bell className="w-3.5 h-3.5" />
-            DU SOL Official Bulletin &amp; Notices
-          </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
             DU SOL Latest News &amp; Updates
           </h1>
@@ -88,13 +84,7 @@ export default async function PublicNewsPage({
                 Check back soon for new admission notices and examination circulars, or explore our
                 admission guides.
               </p>
-              <div className="pt-2 flex justify-center gap-2">
-                <Link
-                  href="/student-zone"
-                  className="px-4 py-2 rounded-xl bg-[#652a7c] text-white text-xs font-bold"
-                >
-                  Student Zone
-                </Link>
+              <div className="pt-2 flex justify-center">
                 <Link
                   href="/blogs"
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1"

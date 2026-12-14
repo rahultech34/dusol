@@ -20,8 +20,6 @@ import {
   ExternalLink,
   ShieldCheck,
   X,
-  Award,
-  LifeBuoy,
   Globe,
   UserCog,
 } from "lucide-react";
@@ -59,10 +57,6 @@ export function AdminSidebar({
   const [newsExpanded, setNewsExpanded] = useState(pathname.startsWith("/admin/news"));
   const [ugExpanded, setUgExpanded] = useState(pathname.startsWith("/admin/ug-programs"));
   const [pgExpanded, setPgExpanded] = useState(pathname.startsWith("/admin/pg-programs"));
-  const [mbaExpanded, setMbaExpanded] = useState(pathname.startsWith("/admin/mba-specializations"));
-  const [studentZoneExpanded, setStudentZoneExpanded] = useState(
-    pathname.startsWith("/admin/student-zone")
-  );
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleLogout = async () => {
@@ -272,110 +266,6 @@ export function AdminSidebar({
               >
                 <ExternalLink className="w-3 h-3" />
                 <span>View PG Portal</span>
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* MBA Specializations */}
-        <div>
-          <button
-            type="button"
-            onClick={() => setMbaExpanded(!mbaExpanded)}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              pathname.startsWith("/admin/mba-specializations")
-                ? "bg-[#652a7c] text-white shadow-md shadow-[#652a7c]/20"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <Award className="w-4 h-4 shrink-0" />
-              <span>MBA Specializations</span>
-            </div>
-            <ChevronDown
-              className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                mbaExpanded ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-
-          {mbaExpanded && (
-            <div className="mt-1 ml-3.5 pl-3 border-l border-slate-200 space-y-0.5">
-              <Link
-                href="/admin/mba-specializations"
-                onClick={() => setMobileOpen(false)}
-                className={subNavLinkClass(isActive("/admin/mba-specializations"))}
-              >
-                <Award className="w-3.5 h-3.5" />
-                <span>All Specializations</span>
-              </Link>
-              <Link
-                href="/admin/mba-specializations/new"
-                onClick={() => setMobileOpen(false)}
-                className={subNavLinkClass(isActive("/admin/mba-specializations/new"))}
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>Add Specialization</span>
-              </Link>
-              <Link
-                href="/mba"
-                target="_blank"
-                className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-700 hover:bg-slate-50"
-              >
-                <ExternalLink className="w-3 h-3" />
-                <span>View MBA Portal</span>
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Student Zone */}
-        <div>
-          <button
-            type="button"
-            onClick={() => setStudentZoneExpanded(!studentZoneExpanded)}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              pathname.startsWith("/admin/student-zone")
-                ? "bg-[#652a7c] text-white shadow-md shadow-[#652a7c]/20"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <LifeBuoy className="w-4 h-4 shrink-0" />
-              <span>Student Zone</span>
-            </div>
-            <ChevronDown
-              className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                studentZoneExpanded ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-
-          {studentZoneExpanded && (
-            <div className="mt-1 ml-3.5 pl-3 border-l border-slate-200 space-y-0.5">
-              <Link
-                href="/admin/student-zone"
-                onClick={() => setMobileOpen(false)}
-                className={subNavLinkClass(isActive("/admin/student-zone"))}
-              >
-                <LifeBuoy className="w-3.5 h-3.5" />
-                <span>All Resources</span>
-              </Link>
-              <Link
-                href="/admin/student-zone/new"
-                onClick={() => setMobileOpen(false)}
-                className={subNavLinkClass(isActive("/admin/student-zone/new"))}
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>Add Resource</span>
-              </Link>
-              <Link
-                href="/student-zone"
-                target="_blank"
-                className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-700 hover:bg-slate-50"
-              >
-                <ExternalLink className="w-3 h-3" />
-                <span>View Student Zone</span>
               </Link>
             </div>
           )}

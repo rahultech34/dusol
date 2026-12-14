@@ -9,6 +9,9 @@ import { NavDropdown } from "./NavDropdown";
 import { MobileDrawer } from "./MobileDrawer";
 import { NAV_LINKS, NavCategory } from "./nav-data";
 
+const PORTAL_DISCLAIMER =
+  'This web portal is an independent academic counseling and information service operated in partnership with Edukyu to assist prospective students with admissions, curriculum details, and academic guidance. "University of Delhi" and "DU SOL" are registered university entities. All formal enrollments, registration IDs, examinations, and official fee receipts are directly administered through the official Delhi University SOL portal.';
+
 export function Navbar() {
   const pathname = usePathname();
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -166,6 +169,22 @@ export function Navbar() {
           </div>
         </div>
       </nav>
+
+      <div
+        className="portal-disclaimer overflow-hidden bg-slate-900 py-2 text-[11px] font-medium text-white sm:text-xs"
+        role="region"
+        aria-label="Portal disclaimer"
+      >
+        <div className="portal-disclaimer__track" aria-hidden="true">
+          {[0, 1].map((copy) => (
+            <div className="portal-disclaimer__copy" key={copy}>
+              <span>{PORTAL_DISCLAIMER}</span>
+              <span className="text-purple-300" aria-hidden="true">•</span>
+            </div>
+          ))}
+        </div>
+        <p className="sr-only">{PORTAL_DISCLAIMER}</p>
+      </div>
 
       {/* Mobile Drawer Navigation */}
       <MobileDrawer

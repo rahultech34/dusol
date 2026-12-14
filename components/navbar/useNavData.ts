@@ -4,24 +4,18 @@ import { useState, useEffect } from "react";
 import {
   BACHELOR_PROGRAMS,
   MASTER_PROGRAMS,
-  MBA_SPECIALIZATIONS,
-  STUDENT_ZONE_ITEMS,
   CourseItem,
 } from "./nav-data";
 
 export interface NavDataState {
   bachelor: CourseItem[];
   master: CourseItem[];
-  mba: CourseItem[];
-  student: CourseItem[];
   loading: boolean;
 }
 
 const defaultState: NavDataState = {
   bachelor: BACHELOR_PROGRAMS,
   master: MASTER_PROGRAMS,
-  mba: MBA_SPECIALIZATIONS,
-  student: STUDENT_ZONE_ITEMS,
   loading: false,
 };
 
@@ -53,8 +47,6 @@ async function fetchNavItems(force = false) {
           cachedNavData = {
             bachelor: json.data.bachelor?.length ? json.data.bachelor : BACHELOR_PROGRAMS,
             master: json.data.master?.length ? json.data.master : MASTER_PROGRAMS,
-            mba: json.data.mba?.length ? json.data.mba : MBA_SPECIALIZATIONS,
-            student: json.data.student?.length ? json.data.student : STUDENT_ZONE_ITEMS,
             loading: false,
           };
           hasInitialFetched = true;

@@ -44,7 +44,6 @@ export function mapParsedDocumentToSection(
   let section: ImportSection = rawSection;
   if ((rawSection as string) === "ug-programs") section = "ug";
   if ((rawSection as string) === "pg-programs") section = "pg";
-  if ((rawSection as string) === "mba-specializations") section = "mba";
 
   const fields: Record<string, MappedField> = {};
 
@@ -145,7 +144,7 @@ export function mapParsedDocumentToSection(
       confidence: "high",
       sourceLabel: "Auto-generated Meta Description",
     };
-  } else if (section === "ug" || section === "pg" || section === "mba") {
+  } else if (section === "ug" || section === "pg") {
     // Programs
     fields.name = {
       value: detectedTitle,
@@ -275,7 +274,7 @@ export function mapParsedDocumentToSection(
     if (fees.length === 0) {
       fees.push({
         title: "First Year Annual Tuition Fee",
-        amount: section === "mba" ? "₹47,500" : "₹8,320",
+        amount: "₹8,320",
         note: "Includes digital study material and examination charges",
       });
     }
@@ -306,100 +305,6 @@ export function mapParsedDocumentToSection(
 
     fields.seoDescription = {
       value: overviewPara.slice(0, 160) || `Complete syllabus, fees, and eligibility details for ${detectedTitle} from DU SOL.`,
-      confidence: "high",
-      sourceLabel: "Auto-generated Meta Description",
-    };
-  } else if (section === "student-zone") {
-    // Student Zone
-    fields.title = {
-      value: detectedTitle,
-      confidence: titleConfidence,
-      sourceLabel: h1 ? "Extracted from H1 Heading" : "Extracted from Title",
-    };
-
-    fields.slug = {
-      value: toSlug(detectedTitle),
-      confidence: "high",
-      sourceLabel: "Generated from Title",
-    };
-
-    const textLower = doc.rawText.toLowerCase();
-    let category = "General Guidance";
-    if (textLower.includes("hall ticket") || textLower.includes("admit card")) category = "Exams & Hall Ticket";
-    else if (textLower.includes("fee") || textLower.includes("payment")) category = "Course Fees";
-    else if (textLower.includes("result") || textLower.includes("marksheet")) category = "Results & Marks";
-    else if (textLower.includes("study material") || textLower.includes("book")) category = "Study Material";
-    else if (textLower.includes("library")) category = "Student Portals";
-    else if (textLower.includes("assignment")) category = "Assignments & Practical";
-    else if (textLower.includes("admission")) category = "Admissions";
-
-    fields.category = {
-      value: category,
-      confidence: category !== "General Guidance" ? "high" : "medium",
-      sourceLabel: "Detected from Topic & Terminology",
-    };
-
-    const summaryPara = doc.paragraphs.find((p) => p !== detectedTitle && p.length > 40) || "";
-    fields.summary = {
-      value: summaryPara.slice(0, 240),
-      confidence: summaryPara ? "high" : "low",
-      sourceLabel: "Introductory Summary",
-    };
-
-    // Quick Steps extraction
-    const quickSteps: string[] = [];
-    const stepRegex = /(?:step\s*\d+|^\d+[\.\)])\s*[:\-]?\s*([^\n\r]+)/gi;
-    let stepMatch: RegExpExecArray | null;
-    while ((stepMatch = stepRegex.exec(doc.rawText)) !== null) {
-      const step = stepMatch[1].trim();
-      if (step.length > 8 && step.length < 200) {
-        quickSteps.push(step);
-      }
-    }
-
-    if (quickSteps.length === 0) {
-      quickSteps.push(
-        "Visit the official university student portal.",
-        "Log in using your Roll Number and Barcode / Date of Birth.",
-        "Navigate to the designated service section from your student dashboard."
-      );
-    }
-
-    fields.quickSteps = {
-      value: quickSteps.slice(0, 6),
-      confidence: quickSteps.length > 0 ? "high" : "medium",
-      sourceLabel: "Extracted Step-by-Step Instructions",
-    };
-
-    fields.content = {
-      value: doc.htmlContent,
-      confidence: "high",
-      sourceLabel: "Full Structured Guide HTML",
-    };
-
-    // Official portal link
-    fields.externalLink = {
-      value: "",
-      confidence: "low",
-      sourceLabel: "Official University Link",
-    };
-
-    // Find any download link
-    const dlLink = doc.links.find((l) => l.url.toLowerCase().endsWith(".pdf"))?.url || "";
-    fields.downloadUrl = {
-      value: dlLink,
-      confidence: dlLink ? "high" : "unmapped",
-      sourceLabel: dlLink ? "Detected PDF Download Link" : "None detected",
-    };
-
-    fields.seoTitle = {
-      value: `${detectedTitle} | DU SOL 2026`,
-      confidence: "high",
-      sourceLabel: "Auto-generated Meta Title",
-    };
-
-    fields.seoDescription = {
-      value: summaryPara.slice(0, 160) || `Official instructions and portal link for ${detectedTitle}.`,
       confidence: "high",
       sourceLabel: "Auto-generated Meta Description",
     };

@@ -1100,13 +1100,11 @@ export function getDatabaseStatus() {
 // ---------------- DASHBOARD STATS & ANALYTICS ----------------
 
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const [blogs, news, ug, pg, mba, studentZone, media, leads] = await Promise.all([
+  const [blogs, news, ug, pg, media, leads] = await Promise.all([
     getAllBlogs(),
     getAllNews(),
     getAllPrograms("ug"),
     getAllPrograms("pg"),
-    getAllPrograms("mba"),
-    getAllStudentZoneItems(),
     getMediaList(),
     getLeads({ limit: 500 }),
   ]);
@@ -1119,8 +1117,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
   const publishedUG = ug.filter((p) => p.status === "published").length;
   const publishedPG = pg.filter((p) => p.status === "published").length;
-  const publishedMBA = mba.filter((p) => p.status === "published").length;
-  const publishedSZ = studentZone.filter((s) => s.status === "published").length;
 
   const todayStr = new Date().toISOString().split("T")[0];
   const todayLeads = leads.filter((l) => {
@@ -1163,22 +1159,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       updatedAt: p.updatedAt,
       href: `/admin/pg-programs/${p.id}/edit`,
     })),
-    ...mba.map((p) => ({
-      id: p.id,
-      title: p.name,
-      type: "mba" as const,
-      status: p.status,
-      updatedAt: p.updatedAt,
-      href: `/admin/mba-specializations/${p.id}/edit`,
-    })),
-    ...studentZone.map((s) => ({
-      id: s.id,
-      title: s.title,
-      type: "student-zone" as const,
-      status: s.status,
-      updatedAt: s.updatedAt,
-      href: `/admin/student-zone/${s.id}/edit`,
-    })),
   ];
 
   combinedRecent.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
@@ -1194,10 +1174,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     publishedUGPrograms: publishedUG,
     totalPGPrograms: pg.length,
     publishedPGPrograms: publishedPG,
-    totalMBASpecializations: mba.length,
-    publishedMBASpecializations: publishedMBA,
-    totalStudentZoneItems: studentZone.length,
-    publishedStudentZoneItems: publishedSZ,
     totalMedia: media.length,
     totalLeads: leads.length,
     todayLeads,
@@ -1209,14 +1185,12 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 }
 
 export async function getAnalyticsData(period: string = "7d") {
-  const [leads, blogs, news, ug, pg, mba, studentZone] = await Promise.all([
+  const [leads, blogs, news, ug, pg] = await Promise.all([
     getLeads({ limit: 500 }),
     getAllBlogs(),
     getAllNews(),
     getAllPrograms("ug"),
     getAllPrograms("pg"),
-    getAllPrograms("mba"),
-    getAllStudentZoneItems(),
   ]);
 
   let activeTeamMembers = 1;
@@ -1314,10 +1288,7 @@ export async function getAnalyticsData(period: string = "7d") {
   const publishedNews = news.filter((n) => n.status === "published").length;
   const publishedUG = ug.filter((p) => p.status === "published").length;
   const publishedPG = pg.filter((p) => p.status === "published").length;
-  const publishedMBA = mba.filter((p) => p.status === "published").length;
-  const publishedSZ = studentZone.filter((s) => s.status === "published").length;
-  const totalPublishedContent =
-    publishedBlogs + publishedNews + publishedUG + publishedPG + publishedMBA + publishedSZ;
+  const totalPublishedContent = publishedBlogs + publishedNews + publishedUG + publishedPG;
 
   const conversionRate =
     periodTotal > 0 ? ((enrolledCount / periodTotal) * 100).toFixed(1) : "0.0";
@@ -1345,8 +1316,6 @@ export async function getAnalyticsData(period: string = "7d") {
     contentBreakdown: [
       { label: "UG Programs", published: publishedUG, total: ug.length },
       { label: "PG Programs", published: publishedPG, total: pg.length },
-      { label: "MBA Specializations", published: publishedMBA, total: mba.length },
-      { label: "Student Zone", published: publishedSZ, total: studentZone.length },
       { label: "Blogs & Articles", published: publishedBlogs, total: blogs.length },
       { label: "News & Notices", published: publishedNews, total: news.length },
     ],

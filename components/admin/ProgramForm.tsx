@@ -25,7 +25,7 @@ import { Program, ProgramCurriculumSemester, ProgramFeeItem, ProgramFAQ } from "
 import { notifyNavUpdated } from "@/components/navbar/useNavData";
 
 interface ProgramFormProps {
-  type: "ug" | "pg" | "mba";
+  type: "ug" | "pg";
   initialData?: Program | null;
   isEdit?: boolean;
 }
@@ -37,11 +37,7 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
   const [slug, setSlug] = useState(initialData?.slug || "");
   const [degree, setDegree] = useState(
     initialData?.degree ||
-      (type === "ug"
-        ? "Bachelor Degree"
-        : type === "pg"
-        ? "Master Degree"
-        : "Master of Business Administration (MBA)")
+      (type === "ug" ? "Bachelor Degree" : "Master Degree")
   );
   const [duration, setDuration] = useState(
     initialData?.duration || (type === "ug" ? "3 Years (6 Semesters)" : "2 Years (4 Semesters)")
@@ -229,21 +225,8 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
     }
   };
 
-  const programTypeLabel =
-    type === "ug"
-      ? "Undergraduate (UG)"
-      : type === "pg"
-      ? "Postgraduate (PG)"
-      : "MBA Specialization";
-  const listUrl =
-    type === "ug"
-      ? "/admin/ug-programs"
-      : type === "pg"
-      ? "/admin/pg-programs"
-      : "/admin/mba-specializations";
-  const publicBaseUrl =
-    type === "mba" ? "/mba" : "";
-
+  const programTypeLabel = type === "ug" ? "Undergraduate (UG)" : "Postgraduate (PG)";
+  const listUrl = type === "ug" ? "/admin/ug-programs" : "/admin/pg-programs";
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Top Header Bar */}
@@ -350,7 +333,7 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
                   URL Slug (Permalink)
                 </label>
                 <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-mono text-slate-500">
-                  <span className="shrink-0 text-slate-400">{publicBaseUrl}/</span>
+                  <span className="shrink-0 text-slate-400">/</span>
                   <input
                     type="text"
                     required
@@ -429,7 +412,7 @@ export function ProgramForm({ type, initialData, isEdit = false }: ProgramFormPr
                 <option value="draft">Draft (Admin Only)</option>
               </select>
               <p className="text-[11px] text-slate-400">
-                Published programs appear on the public {publicBaseUrl} directory and navigation.
+                Published programs appear on the public directory and navigation.
               </p>
             </div>
           </div>

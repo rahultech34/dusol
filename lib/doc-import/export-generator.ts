@@ -94,7 +94,7 @@ export function generateCsvExport(items: ExportRecord[], section: ImportSection)
       b.createdAt || "",
       b.updatedAt || "",
     ];
-  } else if (section === "ug" || section === "pg" || section === "mba") {
+  } else if (section === "ug" || section === "pg") {
     headers = ["Name", "Slug", "Type", "Degree", "Duration", "Eligibility", "Admission Process", "Status", "Created At"];
     rowMapper = (p) => [
       p.name || "",
@@ -106,18 +106,6 @@ export function generateCsvExport(items: ExportRecord[], section: ImportSection)
       stripHtml(p.admissionProcess || "").slice(0, 150),
       p.status || "",
       p.createdAt || "",
-    ];
-  } else if (section === "student-zone") {
-    headers = ["Title", "Slug", "Category", "External Link", "Download URL", "Quick Steps Count", "Status", "Created At"];
-    rowMapper = (s) => [
-      s.title || "",
-      s.slug || "",
-      s.category || "",
-      s.externalLink || "",
-      s.downloadUrl || "",
-      String(s.quickSteps?.length || 0),
-      s.status || "",
-      s.createdAt || "",
     ];
   } else {
     // Categories
@@ -150,10 +138,6 @@ export async function generateDocxExport(items: ExportRecord[], section: ImportS
       ? "DU SOL Undergraduate (UG) Programs"
       : section === "pg"
       ? "DU SOL Postgraduate (PG) Programs"
-      : section === "mba"
-      ? "DU SOL MBA Specializations Export"
-      : section === "student-zone"
-      ? "DU SOL Student Zone Resources Export"
       : "DU SOL Content Categories Export";
 
   sectionChildren.push(
@@ -339,10 +323,6 @@ export async function generatePdfExport(items: ExportRecord[], section: ImportSe
       ? "DU SOL Undergraduate (UG) Programs"
       : section === "pg"
       ? "DU SOL Postgraduate (PG) Programs"
-      : section === "mba"
-      ? "DU SOL MBA Specializations Export"
-      : section === "student-zone"
-      ? "DU SOL Student Zone Resources Export"
       : "DU SOL Content Categories Export";
 
   // Brand Header
@@ -383,7 +363,7 @@ export async function generatePdfExport(items: ExportRecord[], section: ImportSe
       (b.status || "").toUpperCase(),
       b.updatedAt ? new Date(b.updatedAt).toLocaleDateString() : "-",
     ]);
-  } else if (section === "ug" || section === "pg" || section === "mba") {
+  } else if (section === "ug" || section === "pg") {
     tableHeaders = ["#", "Program Name", "Degree", "Duration", "Status"];
     tableRows = items.map((p, i) => [
       String(i + 1),
@@ -391,15 +371,6 @@ export async function generatePdfExport(items: ExportRecord[], section: ImportSe
       p.degree || "-",
       p.duration || "-",
       (p.status || "").toUpperCase(),
-    ]);
-  } else if (section === "student-zone") {
-    tableHeaders = ["#", "Title", "Category", "Portal Link", "Status"];
-    tableRows = items.map((s, i) => [
-      String(i + 1),
-      (s.title || "").slice(0, 40),
-      s.category || "-",
-      (s.externalLink || "").slice(0, 30),
-      (s.status || "").toUpperCase(),
     ]);
   } else {
     tableHeaders = ["#", "Category Name", "Slug", "Description"];

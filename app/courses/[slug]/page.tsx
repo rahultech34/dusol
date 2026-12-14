@@ -14,12 +14,12 @@ export default async function CourseRedirectPage({ params, searchParams }: Props
   const { preview } = await searchParams;
   const isPreview = preview === "true";
 
-  if (slug.toLowerCase() === "mba" && !isPreview) {
-    permanentRedirect("/mba");
+  if (slug.toLowerCase() === "mba") {
+    notFound();
   }
 
   const program = await findProgramAnyType(slug, isPreview);
-  if (!program) {
+  if (!program || program.type === "mba") {
     notFound();
   }
 

@@ -6,6 +6,7 @@ import { ArrowRight, Bell, Calendar, FileText, Newspaper } from "lucide-react";
 import type { HomePageNotice } from "@/lib/home-page-types";
 import type { Blog } from "@/lib/types";
 import { sanitizeSafeUrl } from "@/lib/sanitize";
+import { STUDENT_ZONE_CANONICAL_SLUGS } from "@/lib/url-mappings";
 
 interface NoticesSectionProps {
   notices?: HomePageNotice[];
@@ -86,7 +87,13 @@ export function NoticesSection({ notices = [], latestNews = [] }: NoticesSection
         {hasNotices && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {notices.map((notice, idx) => {
-              const targetHref = sanitizeSafeUrl(notice.link || "/student-zone") || "/student-zone";
+              const safeHref = sanitizeSafeUrl(notice.link || "/news") || "/news";
+              const pathname = safeHref.split(/[?#]/, 1)[0].replace(/^\/+|\/+$/g, "").toLowerCase();
+              const [firstSegment, ...remainingSegments] = pathname.split("/");
+              const isStudentZonePath =
+                firstSegment === "student-zone" ||
+                (!remainingSegments.length && Boolean(STUDENT_ZONE_CANONICAL_SLUGS[firstSegment]));
+              const targetHref = isStudentZonePath ? "/news" : safeHref;
               const isExternal = /^https?:\/\//i.test(targetHref);
               return (
                 <Link
@@ -108,7 +115,7 @@ export function NoticesSection({ notices = [], latestNews = [] }: NoticesSection
                           </span>
                         )}
                         <span className="text-[11px] text-slate-400 font-medium">
-                          {notice.date ? notice.date : "Student Zone Updates"}
+                          {notice.date ? notice.date : "DU SOL Updates"}
                         </span>
                       </div>
                       <h3 className="text-xs sm:text-sm font-semibold text-slate-900 group-hover:text-[#652a7c] transition-colors leading-snug line-clamp-2">

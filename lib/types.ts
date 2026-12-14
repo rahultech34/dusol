@@ -226,10 +226,6 @@ export interface DashboardStats {
   publishedUGPrograms: number;
   totalPGPrograms: number;
   publishedPGPrograms: number;
-  totalMBASpecializations: number;
-  publishedMBASpecializations: number;
-  totalStudentZoneItems: number;
-  publishedStudentZoneItems: number;
   totalMedia: number;
   totalLeads?: number;
   todayLeads?: number;
@@ -239,7 +235,7 @@ export interface DashboardStats {
   recentActivity: {
     id: string;
     title: string;
-    type: "blog" | "news" | "ug" | "pg" | "mba" | "student-zone";
+    type: "blog" | "news" | "ug" | "pg";
     status: string;
     updatedAt: string;
     href: string;

@@ -173,7 +173,7 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
         {
           id: `notice-${Date.now()}`,
           title: "New Official Notification Title",
-          link: "/student-zone",
+          link: "/news",
           isNew: true,
         },
         ...prev.notices,
@@ -793,7 +793,7 @@ export function HomePageEditor({ initialContent }: HomePageEditorProps) {
                         type="text"
                         value={notice.link}
                         onChange={(e) => updateNotice(idx, "link", e.target.value)}
-                        placeholder="/student-zone"
+                        placeholder="/news"
                         className="flex-1 px-3 py-1 rounded-lg border border-slate-200 text-xs text-sky-700 bg-white focus:outline-none focus:border-[#652a7c]"
                       />
                       <a

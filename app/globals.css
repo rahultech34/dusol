@@ -72,6 +72,50 @@ a,
   }
 }
 
+.portal-disclaimer__track {
+  display: flex;
+  width: max-content;
+  animation: portal-disclaimer-scroll 42s linear infinite;
+}
+
+.portal-disclaimer:hover .portal-disclaimer__track {
+  animation-play-state: paused;
+}
+
+.portal-disclaimer__copy {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1.75rem;
+  padding-right: 1.75rem;
+  white-space: nowrap;
+}
+
+@keyframes portal-disclaimer-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-disclaimer {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .portal-disclaimer::-webkit-scrollbar {
+    display: none;
+  }
+
+  .portal-disclaimer__track {
+    animation: none;
+  }
+
+  .portal-disclaimer__copy:nth-child(2) {
+    display: none;
+  }
+}
+
 /* Ensure caret / text cursor is always dark and never invisible/white across all themes */
 .editor-content,
 .editor-content *,

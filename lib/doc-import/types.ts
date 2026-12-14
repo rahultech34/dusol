@@ -2,8 +2,6 @@ export type ImportSection =
   | "blogs"
   | "ug"
   | "pg"
-  | "mba"
-  | "student-zone"
   | "categories";
 
 export type ExportFormat = "json" | "csv" | "docx" | "pdf";

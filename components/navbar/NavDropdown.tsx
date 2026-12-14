@@ -7,7 +7,7 @@ import { CourseItem } from "./nav-data";
 import { useNavData } from "./useNavData";
 
 interface NavDropdownProps {
-  type: "bachelor" | "master" | "mba" | "student";
+  type: "bachelor" | "master";
   onClose: () => void;
   customItems?: CourseItem[];
 }
@@ -31,16 +31,6 @@ export function NavDropdown({ type, onClose, customItems }: NavDropdownProps) {
       cardWidth = "w-[320px]";
       viewAllHref = "/pg-programs";
       viewAllLabel = "View All Master Programs";
-    } else if (type === "mba") {
-      items = navData.mba;
-      cardWidth = "w-[360px]";
-      viewAllHref = "/mba";
-      viewAllLabel = "View All MBA Specializations";
-    } else if (type === "student") {
-      items = navData.student;
-      cardWidth = "w-[330px]";
-      viewAllHref = "/student-zone";
-      viewAllLabel = "Visit Student Zone Portal";
     }
   }
 

@@ -8,7 +8,6 @@ import {
   Save,
   List,
   Table as TableIcon,
-  Trash2,
 } from "lucide-react";
 import { FieldMappingResult } from "@/lib/doc-import/types";
 import { RichTextEditor } from "../RichTextEditor";
@@ -77,9 +76,6 @@ function ImportReviewModalContent({
   const [admissionProcess, setAdmissionProcess] = useState(getStr(["admissionProcess"]));
   const [curriculum] = useState(() => getArr<unknown>("curriculum"));
   const [fees] = useState(() => getArr<unknown>("fees"));
-  const [quickSteps, setQuickSteps] = useState<string[]>(() => getArr<string>("quickSteps"));
-  const [externalLink, setExternalLink] = useState(getStr(["externalLink"]));
-  const [downloadUrl, setDownloadUrl] = useState(getStr(["downloadUrl"]));
   const [seoTitle, setSeoTitle] = useState(getStr(["seoTitle"]));
   const [seoDescription, setSeoDescription] = useState(getStr(["seoDescription"]));
 
@@ -120,7 +116,7 @@ function ImportReviewModalContent({
           tags: mappingResult.fields.tags?.value || ["DU SOL"],
           featuredImage: rawParsed.images[0]?.dataUrl || "",
         };
-      } else if (section === "ug" || section === "pg" || section === "mba") {
+      } else if (section === "ug" || section === "pg") {
         payloadData = {
           ...payloadData,
           name: title,
@@ -134,18 +130,6 @@ function ImportReviewModalContent({
           curriculum,
           fees,
           careerOpportunities: mappingResult.fields.careerOpportunities?.value || [],
-          featuredImage: rawParsed.images[0]?.dataUrl || "",
-        };
-      } else if (section === "student-zone") {
-        payloadData = {
-          ...payloadData,
-          title,
-          category,
-          summary: excerpt,
-          content,
-          quickSteps,
-          externalLink,
-          downloadUrl,
           featuredImage: rawParsed.images[0]?.dataUrl || "",
         };
       } else if (section === "categories") {
@@ -450,7 +434,7 @@ function ImportReviewModalContent({
               </div>
 
               {/* Programs specific fields */}
-              {(section === "ug" || section === "pg" || section === "mba") && (
+              {(section === "ug" || section === "pg") && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
@@ -502,7 +486,7 @@ function ImportReviewModalContent({
               </div>
 
               {/* Eligibility & Admission Process for Programs */}
-              {(section === "ug" || section === "pg" || section === "mba") && (
+              {(section === "ug" || section === "pg") && (
                 <div className="space-y-4">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
@@ -529,72 +513,6 @@ function ImportReviewModalContent({
                       className="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 focus:outline-hidden focus:border-[#652a7c] text-slate-800"
                     />
                   </div>
-                </div>
-              )}
-
-              {/* Student Zone specific: Portals & Quick Steps */}
-              {section === "student-zone" && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-bold text-slate-700">Official Portal Link</label>
-                        {getConfidenceBadge("externalLink")}
-                      </div>
-                      <input
-                        type="url"
-                        value={externalLink}
-                        onChange={(e) => setExternalLink(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 focus:outline-hidden focus:border-[#652a7c] text-slate-800"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-bold text-slate-700">Download URL</label>
-                        {getConfidenceBadge("downloadUrl")}
-                      </div>
-                      <input
-                        type="url"
-                        value={downloadUrl}
-                        onChange={(e) => setDownloadUrl(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 focus:outline-hidden focus:border-[#652a7c] text-slate-800"
-                      />
-                    </div>
-                  </div>
-
-                  {quickSteps.length > 0 && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-2">
-                        Quick Steps ({quickSteps.length})
-                      </label>
-                      <div className="space-y-2">
-                        {quickSteps.map((step, idx) => (
-                          <div key={idx} className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center shrink-0">
-                              {idx + 1}
-                            </span>
-                            <input
-                              type="text"
-                              value={step}
-                              onChange={(e) => {
-                                const next = [...quickSteps];
-                                next[idx] = e.target.value;
-                                setQuickSteps(next);
-                              }}
-                              className="flex-1 px-3 py-1.5 rounded-lg text-xs bg-slate-50 border border-slate-200 text-slate-800"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setQuickSteps(quickSteps.filter((_, i) => i !== idx))}
-                              className="text-slate-400 hover:text-rose-600 p-1"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
 
