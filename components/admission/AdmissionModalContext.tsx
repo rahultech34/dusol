@@ -58,20 +58,21 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
   const pathname = usePathname();
   const [prevPathname, setPrevPathname] = useState(pathname);
 
+  // Keep track of pages where the popup has already been triggered or explicitly handled in this view
+  const triggeredPagesRef = useRef<Set<string>>(new Set());
+
+  // Close modal and sync defaultCourse immediately on route change
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
     setIsOpen(false);
+    setDefaultCourse(getCourseFromPathname(pathname || ""));
   }
-
-  // Keep track of pages where the popup has already been triggered or explicitly handled in this view
-  const triggeredPagesRef = useRef<Set<string>>(new Set());
 
   const openModal = (courseOrEvent?: string | React.MouseEvent) => {
     if (typeof courseOrEvent === "string" && courseOrEvent.trim()) {
       setDefaultCourse(courseOrEvent.trim());
     } else {
-      const pageCourse = getCourseFromPathname(pathname || "");
-      setDefaultCourse(pageCourse || "");
+      setDefaultCourse(getCourseFromPathname(pathname || ""));
     }
     setIsOpen(true);
     if (pathname) {
@@ -129,8 +130,7 @@ export function AdmissionModalProvider({ children }: { children: React.ReactNode
     const timer = setTimeout(() => {
       if (!triggeredPagesRef.current.has(pathname)) {
         triggeredPagesRef.current.add(pathname);
-        const pageCourse = getCourseFromPathname(pathname);
-        setDefaultCourse(pageCourse || "");
+        setDefaultCourse(getCourseFromPathname(pathname));
         setIsOpen(true);
       }
     }, 10000); // 10 seconds

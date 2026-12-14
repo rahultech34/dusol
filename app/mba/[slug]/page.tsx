@@ -1,4 +1,4 @@
-import React from "react";
+import React, { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getProgramBySlug } from "@/lib/firestore-cms";
@@ -12,12 +12,16 @@ interface Props {
 
 export const dynamic = "force-dynamic";
 
+const getCachedMbaProgram = cache(async (slug: string, isPreview: boolean) => {
+  return getProgramBySlug("mba", slug, isPreview);
+});
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { preview } = await searchParams;
   const isPreview = preview === "true";
 
-  const program = await getProgramBySlug("mba", slug, isPreview);
+  const program = await getCachedMbaProgram(slug, isPreview);
   if (!program) {
     return {
       title: "MBA Specialization Not Found | DU SOL",
@@ -49,7 +53,7 @@ export default async function MBASpecializationDetailPage({ params, searchParams
   const { preview } = await searchParams;
   const isPreview = preview === "true";
 
-  const program = await getProgramBySlug("mba", slug, isPreview);
+  const program = await getCachedMbaProgram(slug, isPreview);
   if (!program) {
     notFound();
   }

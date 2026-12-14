@@ -61,6 +61,7 @@ const PROGRAM_MAPPING: Record<string, string> = {
   "BTech": "P0072",
   "B.Tech": "P0072",
   "Bachelor of Technology": "P0072",
+  "Bachelor of Technology (B.Tech)": "P0072",
 
   // Core DU SOL PG Programs
   "MBA": "P0314",
@@ -124,8 +125,25 @@ function resolveProgramId(courseName?: string): string {
   if (PROGRAM_MAPPING[trimmed]) return PROGRAM_MAPPING[trimmed];
 
   const lower = trimmed.toLowerCase();
-  for (const [key, code] of Object.entries(PROGRAM_MAPPING)) {
-    if (lower === key.toLowerCase() || lower.includes(key.toLowerCase())) {
+  const entries = Object.entries(PROGRAM_MAPPING);
+
+  // 1. Exact case-insensitive match first
+  for (const [key, code] of entries) {
+    if (lower === key.toLowerCase()) {
+      return code;
+    }
+  }
+
+  // 2. Longest-key-first substring/word-boundary match (prevents "BA"/"MA" matching "MBA" or "Bachelor...")
+  const sorted = [...entries].sort((a, b) => b[0].length - a[0].length);
+  for (const [key, code] of sorted) {
+    const keyLower = key.toLowerCase();
+    if (keyLower.length <= 4) {
+      const escaped = keyLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (new RegExp(`\\b${escaped}\\b`, "i").test(lower)) {
+        return code;
+      }
+    } else if (lower.includes(keyLower)) {
       return code;
     }
   }
@@ -249,7 +267,12 @@ export async function POST(req: NextRequest) {
         message?: string;
       } | null = null;
       try {
-        crmData = JSON.parse(crmText);
+        crmData = JSON.parse(crmText) as {
+          status?: string | boolean;
+          success?: boolean;
+          lead_id?: string;
+          message?: string;
+        };
       } catch {}
 
       const isExplicitCrmError =
@@ -343,8 +366,9 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: unknown) {
     console.error("[leads API] Unhandled exception:", error);
+    const message = error instanceof Error ? error.message : "Failed to process lead submission.";
     return NextResponse.json(
-      { success: false, message: error instanceof Error ? error.message : "Failed to process lead submission." },
+      { success: false, message },
       { status: 500 }
     );
   }

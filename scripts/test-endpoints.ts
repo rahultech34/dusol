@@ -28,6 +28,13 @@ async function testEndpoints() {
   }
 
   // 4. Test Admin Login and authenticated API endpoints
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@dusol.com";
+  const adminPassword = process.env.ADMIN_PASSWORD || "";
+  if (!adminPassword) {
+    console.log("[Auth] Skipping admin login check (set ADMIN_EMAIL and ADMIN_PASSWORD env vars to test).");
+    return;
+  }
+
   try {
     const adminEmail = process.env.TEST_ADMIN_EMAIL || "";
     const adminPassword = process.env.TEST_ADMIN_PASSWORD || "";

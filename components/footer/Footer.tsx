@@ -83,7 +83,7 @@ export function Footer() {
                 >
                   <div className="relative w-24 h-6">
                     <Image
-                      src="https://edukyu.com/Resources/Images/Edukyu_Logo.jpeg"
+                      src="/images/edukyu-logo.jpeg"
                       alt="Edukyu Logo"
                       fill
                       className="object-contain"

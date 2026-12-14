@@ -32,6 +32,7 @@ export const CRM_PROGRAMS = {
     "Bachelor of Management Studies (BMS)",
     "Bachelor of Computer Application (BCA)",
     "Bachelor of Library and Information Science (BLIS)",
+    "Bachelor of Technology (B.Tech)",
   ],
   pg: [
     "Master of Business Administration (MBA)",
@@ -64,33 +65,35 @@ export function normalizeToCrmCourse(name: string): string {
   const lower = n.toLowerCase();
 
   // UG
-  if (lower.includes("bms") || lower.includes("management studies")) return "Bachelor of Management Studies (BMS)";
-  if (lower.includes("bba") || (lower.includes("business administration") && !lower.includes("master") && !lower.includes("mba"))) return "Bachelor of Business Administration (BBA)";
-  if (lower.includes("bcom") || lower.includes("b.com") || (lower.includes("commerce") && !lower.includes("mcom") && !lower.includes("master"))) return "Bachelor of Commerce (B.Com)";
-  if (lower.includes("blis") || (lower.includes("library") && !lower.includes("mlis") && !lower.includes("master"))) return "Bachelor of Library and Information Science (BLIS)";
-  if (lower.includes("bca") || (lower.includes("computer application") && !lower.includes("mca"))) return "Bachelor of Computer Application (BCA)";
-  if (lower === "ba" || lower.startsWith("ba ") || lower.includes("bachelor of arts") || lower.includes("distance ba")) return "Bachelor of Arts (BA)";
+  if (/\bbms\b/.test(lower) || lower.includes("management studies")) return "Bachelor of Management Studies (BMS)";
+  if (/\bbba\b/.test(lower) || (lower.includes("business administration") && !lower.includes("master") && !/\bmba\b/.test(lower))) return "Bachelor of Business Administration (BBA)";
+  if (/\bb\.?com\b/.test(lower) || (lower.includes("commerce") && !/\bm\.?com\b/.test(lower) && !lower.includes("master"))) return "Bachelor of Commerce (B.Com)";
+  if (/\bblis\b/.test(lower) || (lower.includes("library") && !/\bmlis\b/.test(lower) && !lower.includes("master"))) return "Bachelor of Library and Information Science (BLIS)";
+  if (/\bbca\b/.test(lower) || (lower.includes("computer application") && !/\bmca\b/.test(lower))) return "Bachelor of Computer Application (BCA)";
+  if (/\bb\.?tech\b/.test(lower) || lower.includes("bachelor of technology")) return "Bachelor of Technology (B.Tech)";
+  if (/\bba\b/.test(lower) && !/\bmba\b/.test(lower) && !lower.includes("master") && !lower.includes("business analytics")) return "Bachelor of Arts (BA)";
+  if (lower.includes("bachelor of arts")) return "Bachelor of Arts (BA)";
 
   // MBA Specializations & PG
-  if (lower.includes("analytics")) return "MBA in Business Analytics";
-  if (lower.includes("information technology") || lower.includes("mba-it") || lower.includes("mba (itm)")) return "MBA in Information Technology";
-  if (lower.includes("human resource") || lower.includes("hrm")) return "MBA in Human Resource Management";
-  if (lower.includes("finance") || lower.includes("fm")) return "MBA in Finance Management";
-  if (lower.includes("marketing") || lower.includes("mm")) return "MBA in Marketing Management";
-  if (lower.includes("operations") || lower.includes("om")) return "MBA in Operations Management";
-  if (lower.includes("project management") || lower.includes("pm")) return "MBA in Project Management";
-  if (lower.includes("hospital") || lower.includes("healthcare") || lower.includes("ham")) return "MBA in Hospital Administration";
+  if (lower.includes("analytics") || /\bmba-ba\b/.test(lower)) return "MBA in Business Analytics";
+  if (lower.includes("information technology") || /\bmba-it\b/.test(lower) || lower.includes("mba (itm)")) return "MBA in Information Technology";
+  if (lower.includes("human resource") || /\bhrm\b/.test(lower)) return "MBA in Human Resource Management";
+  if (lower.includes("finance") || /\bfm\b/.test(lower)) return "MBA in Finance Management";
+  if (lower.includes("marketing") || /\bmm\b/.test(lower)) return "MBA in Marketing Management";
+  if (lower.includes("operations") || /\bom\b/.test(lower)) return "MBA in Operations Management";
+  if (lower.includes("project management") || /\bpm\b/.test(lower)) return "MBA in Project Management";
+  if (lower.includes("hospital") || lower.includes("healthcare") || /\bham\b/.test(lower)) return "MBA in Hospital Administration";
   if (lower.includes("international trade")) return "MBA in International Trade";
-  if (lower.includes("international business") || lower.includes("ibm")) return "MBA in International Business Management";
-  if (lower.includes("supply chain") || lower.includes("scm")) return "MBA in Supply Chain Management";
+  if (lower.includes("international business") || /\bibm\b/.test(lower)) return "MBA in International Business Management";
+  if (lower.includes("supply chain") || /\bscm\b/.test(lower)) return "MBA in Supply Chain Management";
   if (lower.includes("rural")) return "MBA in Rural Management";
   if (lower.includes("retail")) return "MBA in Retail Management";
-  if (lower.includes("business management") || lower.includes("bm")) return "MBA in Business Management";
-  if (lower.includes("mjmc") || lower.includes("journalism")) return "Master of Journalism and Mass Communication (MJMC)";
-  if (lower.includes("mcom") || lower.includes("m.com") || lower.includes("master of commerce")) return "Master of Commerce (M.Com)";
-  if (lower.includes("mlis") || lower.includes("master of library")) return "Master of Library and Information Science (MLIS)";
-  if (lower === "mba" || lower.includes("master of business administration") || lower.includes("distance mba")) return "Master of Business Administration (MBA)";
-  if (lower === "ma" || lower.includes("master of arts") || lower.includes("distance ma")) return "Master of Arts (MA)";
+  if (lower.includes("business management") || /\bbm\b/.test(lower)) return "MBA in Business Management";
+  if (/\bmjmc\b/.test(lower) || lower.includes("journalism")) return "Master of Journalism and Mass Communication (MJMC)";
+  if (/\bm\.?com\b/.test(lower) || lower.includes("master of commerce")) return "Master of Commerce (M.Com)";
+  if (/\bmlis\b/.test(lower) || lower.includes("master of library")) return "Master of Library and Information Science (MLIS)";
+  if (/\bmba\b/.test(lower) || lower.includes("master of business administration")) return "Master of Business Administration (MBA)";
+  if (/\bma\b/.test(lower) || lower.includes("master of arts")) return "Master of Arts (MA)";
 
   return n;
 }

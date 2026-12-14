@@ -30,6 +30,7 @@ import {
   getDefaultStudentZoneItemBySlug,
 } from "./default-student-zone";
 import {
+  getCanonicalProgramSlug,
   getCanonicalStudentZoneSlug,
   getStudentZoneCandidateSlugs,
 } from "./url-mappings";
@@ -571,26 +572,28 @@ export function getCandidateSlugs(slug: string): string[] {
   return Array.from(set).filter(Boolean);
 }
 
-// Low-level DB query helper: ALWAYS 1ST PRIORITY TO DB
-export async function getProgramFromDb(
+// Low-level DB query helper: distinguishes missing vs draft-blocked so drafted docs don't fall back to defaults
+async function lookupProgramInDb(
   type: "ug" | "pg" | "mba",
   slugOrId: string,
   allowDraft = false
-): Promise<Program | null> {
+): Promise<{ exists: boolean; program: Program | null }> {
   const db = getDb();
-  if (!db || !slugOrId) return null;
+  if (!db || !slugOrId) return { exists: false, program: null };
   const collName = getProgramCollectionName(type);
   const candidates = getCandidateSlugs(slugOrId);
 
   try {
     // 1. Check direct doc IDs in DB for all candidates
+    let foundBlockedDraft = false;
     for (const candidate of candidates) {
       const doc = await db.collection(collName).doc(candidate).get();
       if (doc.exists) {
         const data = doc.data()!;
         if (allowDraft || data.status === "published") {
-          return docToProgram(doc.id, data, type);
+          return { exists: true, program: docToProgram(doc.id, data, type) };
         }
+        foundBlockedDraft = true;
       }
     }
 
@@ -601,16 +604,26 @@ export async function getProgramFromDb(
       for (const doc of snapshot.docs) {
         const data = doc.data();
         if (allowDraft || data.status === "published") {
-          return docToProgram(doc.id, data, type);
+          return { exists: true, program: docToProgram(doc.id, data, type) };
         }
+        foundBlockedDraft = true;
       }
     }
 
-    return null;
+    return { exists: foundBlockedDraft, program: null };
   } catch (error) {
     console.error(`[getProgramFromDb] Error querying ${type} for "${slugOrId}":`, error);
-    return null;
+    return { exists: false, program: null };
   }
+}
+
+export async function getProgramFromDb(
+  type: "ug" | "pg" | "mba",
+  slugOrId: string,
+  allowDraft = false
+): Promise<Program | null> {
+  const result = await lookupProgramInDb(type, slugOrId, allowDraft);
+  return result.program;
 }
 
 export async function getAllPrograms(type: "ug" | "pg" | "mba", onlyPublished = false): Promise<Program[]> {
@@ -622,30 +635,32 @@ export async function getAllPrograms(type: "ug" | "pg" | "mba", onlyPublished = 
   const collName = getProgramCollectionName(type);
 
   try {
-    let query: Query = db.collection(collName);
-    if (onlyPublished) {
-      query = query.where("status", "==", "published");
-    }
-    const snapshot = await query.get();
+    const snapshot = await db.collection(collName).get();
 
     const dbPrograms: Program[] = [];
-    const dbSlugs = new Set<string>();
+    const seenCanonical = new Set<string>();
 
     snapshot.forEach((doc: QueryDocumentSnapshot) => {
       const data = doc.data();
       const p = docToProgram(doc.id, data, type);
       dbPrograms.push(p);
-      dbSlugs.add(p.slug.toLowerCase());
-      dbSlugs.add(p.id.toLowerCase());
+      seenCanonical.add(getCanonicalProgramSlug(p).toLowerCase());
+      seenCanonical.add(p.slug.toLowerCase());
+      seenCanonical.add(p.id.toLowerCase());
     });
 
-    // Fallback: If any default program is not yet in the DB, append it so nothing is missing
+    // Fallback: If any default program is not yet in the DB (even as draft), append it
     const defaults = getDefaultPrograms(type);
     const missingDefaults = defaults.filter(
-      (d) => !dbSlugs.has(d.slug.toLowerCase()) && !dbSlugs.has(d.id.toLowerCase())
+      (d) =>
+        !seenCanonical.has(getCanonicalProgramSlug(d).toLowerCase()) &&
+        !seenCanonical.has(d.slug.toLowerCase()) &&
+        !seenCanonical.has(d.id.toLowerCase())
     );
 
-    const merged = [...dbPrograms, ...missingDefaults];
+    const merged = [...dbPrograms, ...missingDefaults].filter(
+      (p) => !onlyPublished || p.status === "published"
+    );
     merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return merged;
   } catch (error) {
@@ -681,9 +696,12 @@ export async function getProgramBySlug(type: "ug" | "pg" | "mba", slug: string, 
   await ensureDynamic();
 
   // 1. FIRST PRIORITY: Query DB
-  const dbProgram = await getProgramFromDb(type, slug, allowDraft);
-  if (dbProgram) {
-    return dbProgram;
+  const lookup = await lookupProgramInDb(type, slug, allowDraft);
+  if (lookup.program) {
+    return lookup.program;
+  }
+  if (lookup.exists) {
+    return null;
   }
 
   // 2. SECOND PRIORITY (Fallback): Default files if not found in DB
@@ -695,17 +713,20 @@ export async function findProgramAnyType(slug: string, allowDraft = false): Prom
   await ensureDynamic();
 
   // 1. FIRST PRIORITY: Check Firestore DB across all 3 collections
-  let program = await getProgramFromDb("mba", slug, allowDraft);
-  if (program) return program;
+  const mbaLookup = await lookupProgramInDb("mba", slug, allowDraft);
+  if (mbaLookup.program) return mbaLookup.program;
+  if (mbaLookup.exists) return null;
 
-  program = await getProgramFromDb("pg", slug, allowDraft);
-  if (program) return program;
+  const pgLookup = await lookupProgramInDb("pg", slug, allowDraft);
+  if (pgLookup.program) return pgLookup.program;
+  if (pgLookup.exists) return null;
 
-  program = await getProgramFromDb("ug", slug, allowDraft);
-  if (program) return program;
+  const ugLookup = await lookupProgramInDb("ug", slug, allowDraft);
+  if (ugLookup.program) return ugLookup.program;
+  if (ugLookup.exists) return null;
 
   // 2. SECOND PRIORITY (Fallback): Check default files across types
-  program =
+  const program =
     getDefaultProgramBySlug("mba", slug) ||
     getDefaultProgramBySlug("pg", slug) ||
     getDefaultProgramBySlug("ug", slug) ||
@@ -772,11 +793,7 @@ export async function getAllStudentZoneItems(onlyPublished = false): Promise<Stu
   if (!db) return getDefaultStudentZoneItems();
 
   try {
-    let query: Query = db.collection("studentZone");
-    if (onlyPublished) {
-      query = query.where("status", "==", "published");
-    }
-    const snapshot = await query.get();
+    const snapshot = await db.collection("studentZone").get();
     const items: StudentZoneItem[] = [];
     const seenCanonical = new Set<string>();
 
@@ -813,7 +830,9 @@ export async function getAllStudentZoneItems(onlyPublished = false): Promise<Stu
         !seenCanonical.has(d.slug.toLowerCase())
     );
 
-    const merged = [...items, ...missingDefaults];
+    const merged = [...items, ...missingDefaults].filter(
+      (item) => !onlyPublished || item.status === "published"
+    );
     merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return merged;
   } catch (error) {
@@ -882,6 +901,8 @@ export async function getStudentZoneItemBySlug(slug: string, allowDraft = false)
   const candidates = getStudentZoneCandidateSlugs(slug);
 
   try {
+    let foundBlockedDraft = false;
+
     // 1. Check direct doc IDs for all candidate aliases
     for (const candidate of candidates) {
       const byId = await db.collection("studentZone").doc(candidate).get();
@@ -890,6 +911,7 @@ export async function getStudentZoneItemBySlug(slug: string, allowDraft = false)
         if (allowDraft || data.status === "published") {
           return docToStudentZoneItem(byId.id, data);
         }
+        foundBlockedDraft = true;
       }
     }
 
@@ -903,9 +925,12 @@ export async function getStudentZoneItemBySlug(slug: string, allowDraft = false)
           if (allowDraft || data.status === "published") {
             return docToStudentZoneItem(doc.id, data);
           }
+          foundBlockedDraft = true;
         }
       }
     }
+
+    if (foundBlockedDraft) return null;
 
     return getDefaultStudentZoneItemBySlug(slug);
   } catch (error) {

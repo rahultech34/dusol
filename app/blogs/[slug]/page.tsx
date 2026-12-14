@@ -27,6 +27,7 @@ import {
   normalizeGoogleFormEmbedUrl,
   toYouTubeEmbedUrl,
 } from "@/lib/blog-media";
+import { getSiteUrl } from "@/lib/url-mappings";
 import type { Metadata } from "next";
 
 interface Props {
@@ -117,12 +118,13 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
       .replace(/<\/script>/gi, "")
       .trim();
   } else {
+    const siteUrl = getSiteUrl();
     const defaultSchema = {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
       mainEntityOfPage: {
         "@type": "WebPage",
-        "@id": `https://dusoladmission.edukyu.com/blogs/${blog.slug}`,
+        "@id": `${siteUrl}/blogs/${blog.slug}`,
       },
       headline: blog.title,
       description: blog.metaDescription || blog.seoDescription || blog.excerpt || "DU SOL Guide",
@@ -136,7 +138,7 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
         name: "School of Open Learning, University of Delhi",
         logo: {
           "@type": "ImageObject",
-          url: "https://edukyu.com/Resources/Images/Edukyu_Logo.jpeg",
+          url: `${siteUrl}/images/edukyu-logo.jpeg`,
         },
       },
       datePublished: blog.publishedAt || blog.createdAt,
@@ -457,7 +459,6 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
                   formTitle="Apply for DU SOL Admission 2026-27"
                   formSubtitle="Free 1-on-1 Academic Counseling · Session 2026-27"
                   source="blog_sidebar"
-                  sourceName={`Blog: ${blog.title}`}
                 />
 
                 <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-3">
